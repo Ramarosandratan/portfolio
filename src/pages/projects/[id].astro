@@ -1,0 +1,9 @@
+---
+import ProjectDetail from '../../components/pages/ProjectDetail.astro';
+import { projects } from '../../data/projects';
+
+export const getStaticPaths = () => projects.map((p) => ({ params: { id: p.id } }));
+const { id } = Astro.params;
+---
+
+<ProjectDetail lang="fr" id={id} />

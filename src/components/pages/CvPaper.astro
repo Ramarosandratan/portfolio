@@ -1,0 +1,434 @@
+---
+// CV papier : une seule feuille A4, sobre, pensée pour l'imprimante et la lecture rapide.
+// Fond blanc, texte noir, une seule couleur d'accent, aucune zone pleine : il s'imprime
+// bien en noir et blanc. Les dates sont alignées dans une marge, pour se repérer d'un coup d'œil.
+// Mêmes textes validés que le site ; rien n'est écrit ici.
+// Police standard du poste (Arial partout) : rien à charger.
+// La barre d'écran garde la police du site.
+import '@fontsource-variable/bricolage-grotesque/wdth.css';
+import QRCode from 'qrcode';
+import CvBar from '../CvBar.astro';
+import portrait from '../../assets/portrait.jpg';
+import { site, href, asset, type Lang } from '../../data/site';
+import { projects } from '../../data/projects';
+import { dict } from '../../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const p = t.projects;
+const portfolio = lang === 'en' ? `${site.url}en/` : site.url;
+const canonical = new URL(href('/cv/print', lang), Astro.site).href;
+// QR code noir sur blanc, dessiné sur place : aucun service extérieur.
+const qr = await QRCode.toString(portfolio, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#0000' } });
+const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+// Adresse du portfolio en deux lignes : le domaine, puis le chemin.
+const [host, ...rest] = short(portfolio).split('/');
+const path = '/' + rest.join('/');
+const contacts = [
+  { text: site.email, to: `mailto:${site.email}` },
+  { text: site.phone, to: site.whatsapp },
+  { text: t.footer.location, to: '' },
+  { text: short(site.linkedin).replace('linkedin.com/in/', 'in/'), to: site.linkedin },
+  { text: short(site.github), to: site.github },
+];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${t.cv.title}, ${t.cv.paper.toLowerCase()} — ${site.name}`}</title>
+    <meta name="description" content={`${t.cv.description} ${t.cv.paper}.`} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={asset('favicon.svg')} />
+  </head>
+  <body>
+    <CvBar lang={lang} mode="paper" />
+
+    <main class="sheet" data-sheet>
+      <header class="top">
+        <img class="photo" src={portrait.src} alt="" width="560" height="560" />
+        <div class="who">
+          <h1>{site.name}</h1>
+          <p class="role">{t.home.jobTitle}</p>
+          <p class="tag">{t.home.tagline}</p>
+        </div>
+        <ul class="contact">
+          {contacts.map((c) => <li>{c.to ? <a href={c.to}>{c.text}</a> : c.text}</li>)}
+        </ul>
+      </header>
+
+      <section>
+        <h2>{t.cv.profile}</h2>
+        <p class="lead">{t.home.paragraph}</p>
+        <p class="avail">{t.home.availability}</p>
+      </section>
+
+      <section>
+        <h2>{t.skills.title}</h2>
+        <dl class="skills">
+          {
+            t.skills.groups.map((g) => (
+              <div class="row">
+                <dt class="when">{g.title}</dt>
+                <dd>{g.items.join(', ')}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section>
+        <h2>{t.experience.workTitle}</h2>
+        {
+          t.experience.work.map((j) => (
+            <article class="row job">
+              <p class="when">{j.period}</p>
+              <div>
+                <h3>
+                  {j.title}
+                  <span>{j.company}</span>
+                </h3>
+                <ul>
+                  {j.bullets.map((b) => (
+                    <li>{b}</li>
+                  ))}
+                </ul>
+                {j.tags.length > 0 && <p class="tech">{j.tags.join(' · ')}</p>}
+              </div>
+            </article>
+          ))
+        }
+      </section>
+
+      <section>
+        <h2>{t.cv.projects}</h2>
+        <div class="grid">
+          {
+            projects.map((x) => {
+              const d = p.data[x.id];
+              return (
+                <article>
+                  <h3>
+                    {d.title}
+                    <span>{d.context}</span>
+                  </h3>
+                  <p>{d.summary}</p>
+                  <p class="tech">{x.technologies.join(' · ')}</p>
+                  {x.codeUrl && (
+                    <p class="url">
+                      <a href={x.codeUrl}>{short(x.codeUrl)}</a>
+                    </p>
+                  )}
+                </article>
+              );
+            })
+          }
+        </div>
+      </section>
+
+      <div class="last">
+        <section>
+          <h2>{t.experience.educationTitle}</h2>
+          <ul class="plain">
+            {
+              t.experience.education.map((e) => (
+                <li class="row">
+                  <span class="when">{e.period}</span>
+                  <span>
+                    <b>{e.title}</b>
+                    {e.school}
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <section>
+          <h2>{t.experience.languagesTitle}</h2>
+          <ul class="plain tongues">
+            {
+              t.experience.languages.map((l) => {
+                const [name, level] = l.split(/\s?:\s/);
+                return (
+                  <li class="row">
+                    <b class="when">{name}</b>
+                    <span>{level}</span>
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </section>
+
+        <a class="qr" href={portfolio}>
+          <span set:html={qr} />
+          <b>
+            {t.cv.scan}
+            <i>
+              {host}
+              <br />
+              {path}
+            </i>
+          </b>
+        </a>
+      </div>
+    </main>
+
+    <script>
+      // À l'écran, la feuille se réduit pour tenir dans la fenêtre ; à l'impression elle garde sa taille.
+      const sheet = document.querySelector<HTMLElement>('[data-sheet]')!;
+      const fit = () => (sheet.style.zoom = String(Math.min(1, (innerWidth - 16) / 794)));
+      addEventListener('resize', fit);
+      fit();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  :root {
+    --ink: #111014;
+    --soft: #3b3942;
+    --accent: #4b1fa6;
+    --rule: #b9b6c2;
+    --name: Arial, Helvetica, 'Liberation Sans', sans-serif;
+    --ui: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  }
+  body {
+    background: #4a4654;
+    font-family: var(--ui);
+    font-size: 8.8pt;
+    line-height: 1.32;
+    color: var(--ink);
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  ul {
+    list-style: none;
+  }
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    margin: 16px auto 40px;
+    padding: 9.5mm 14mm 8mm;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 30px 80px -20px #000;
+  }
+  @media print {
+    body {
+      background: #fff;
+    }
+    .sheet {
+      margin: 0;
+      box-shadow: none;
+      zoom: 1 !important;
+    }
+  }
+
+  /* ---------- En-tête : photo, nom, coordonnées ---------- */
+  .top {
+    display: grid;
+    grid-template-columns: 22mm 1fr auto;
+    align-items: center;
+    gap: 5mm;
+    padding-bottom: 3.6mm;
+    border-bottom: 0.8mm solid var(--ink);
+  }
+  .photo {
+    width: 22mm;
+    height: 22mm;
+    border-radius: 2mm;
+    object-fit: cover;
+  }
+  h1 {
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: 18pt;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .role {
+    margin-top: 1.5mm;
+    font-weight: 700;
+    font-size: 10.4pt;
+    color: var(--accent);
+  }
+  .tag {
+    margin-top: 0.4mm;
+    color: var(--soft);
+  }
+  .contact {
+    padding-left: 4mm;
+    border-left: 0.3mm solid var(--rule);
+    font-size: 8.2pt;
+    line-height: 1.48;
+    white-space: nowrap;
+  }
+  .contact li:first-child,
+  .contact li:nth-child(2) {
+    font-weight: 700;
+  }
+
+  /* ---------- Sections ---------- */
+  section {
+    margin-top: 2.8mm;
+  }
+  h2 {
+    margin-bottom: 1.5mm;
+    padding-bottom: 0.6mm;
+    border-bottom: 0.3mm solid var(--rule);
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: 10.6pt;
+    letter-spacing: 0;
+    color: var(--accent);
+  }
+  h3 {
+    font-size: 9.6pt;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  h3 span {
+    margin-left: 1.6mm;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .lead,
+  .job li,
+  .grid p,
+  dd {
+    color: var(--soft);
+  }
+  .avail {
+    margin-top: 0.8mm;
+    font-weight: 700;
+  }
+  /* Une ligne par repère : l'intitulé ou la date dans la marge, le contenu à droite. */
+  .row {
+    display: grid;
+    grid-template-columns: 31mm 1fr;
+    gap: 3mm;
+    break-inside: avoid;
+  }
+  .when {
+    font-size: 8.5pt;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .skills .row + .row {
+    margin-top: 0.5mm;
+  }
+  .job + .job {
+    margin-top: 1.7mm;
+  }
+  .job ul {
+    margin-top: 0.4mm;
+  }
+  /* Puce en plein flux (sans positionnement) : le texte du PDF reste dans l'ordre de lecture. */
+  .job li {
+    padding-left: 3.2mm;
+    text-indent: -3.2mm;
+  }
+  .job li::before {
+    content: '–';
+    display: inline-block;
+    width: 3.2mm;
+    text-indent: 0;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .tech {
+    margin-top: 0.4mm;
+    font-size: 8.3pt;
+    font-weight: 600;
+    color: var(--ink) !important;
+  }
+  /* Projets : deux par ligne. */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2mm 8mm;
+  }
+  .url {
+    font-size: 8.3pt;
+  }
+  .url a {
+    text-decoration: underline;
+    text-decoration-thickness: 0.2mm;
+    text-underline-offset: 0.5mm;
+  }
+  /* Dernière ligne : formation, langues, QR code. */
+  .last {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr auto;
+    gap: 8mm;
+    align-items: start;
+  }
+  .plain li {
+    color: var(--soft);
+  }
+  .plain li + li {
+    margin-top: 0.6mm;
+  }
+  .plain .row {
+    grid-template-columns: 11mm 1fr;
+    gap: 3mm;
+  }
+  .tongues .row {
+    grid-template-columns: 17mm 1fr;
+  }
+  .plain b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .plain span b {
+    display: block;
+  }
+  .qr {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+    margin-top: 2.8mm;
+  }
+  .qr span,
+  .qr svg {
+    display: block;
+    width: 19mm;
+    height: 19mm;
+  }
+  .qr b {
+    font-size: 8.3pt;
+    line-height: 1.25;
+  }
+  .qr i {
+    display: block;
+    margin-top: 0.6mm;
+    font-style: normal;
+    font-weight: 500;
+    font-size: 7.4pt;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+</style>

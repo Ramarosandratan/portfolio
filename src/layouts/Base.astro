@@ -1,0 +1,729 @@
+---
+import '../styles/global.css';
+import { site, href, asset, type Lang } from '../data/site';
+import { dict } from '../i18n';
+import LinkTiles from '../components/LinkTiles.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  lang: Lang;
+  /** Chemin sans langue ni dossier de base : '/', '/projects', '/projects/<id>'. */
+  path: string;
+  noindex?: boolean;
+  /** Pied de page allégé : pour la page Contact, qui porte déjà l'appel et les liens. */
+  plainFoot?: boolean;
+}
+const { title, description, lang, path, noindex = false, plainFoot = false } = Astro.props;
+const t = dict(lang);
+const other: Lang = lang === 'fr' ? 'en' : 'fr';
+const abs = (p: string, l: Lang) => new URL(href(p, l), Astro.site).href;
+const canonical = abs(path, lang);
+const ogImage = new URL(asset('og-image.png'), Astro.site).href;
+const nav = [
+  { label: t.nav.projects, to: '/projects' },
+  { label: t.nav.experience, to: '/experience' },
+  { label: t.nav.contact, to: '/contact' },
+];
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  jobTitle: t.home.jobTitle,
+  url: abs('/', lang),
+  address: { '@type': 'PostalAddress', addressLocality: 'Antananarivo', addressCountry: 'MG' },
+  sameAs: [site.linkedin, site.github],
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="fr" href={abs(path, 'fr')} />
+    <link rel="alternate" hreflang="en" href={abs(path, 'en')} />
+    <link rel="alternate" hreflang="x-default" href={abs(path, 'fr')} />
+    <link rel="icon" type="image/svg+xml" href={asset('favicon.svg')} />
+    <link rel="sitemap" href={asset('sitemap-index.xml')} />
+    <meta name="theme-color" content="#0a0514" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">{t.nav.skip}</a>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="spot" aria-hidden="true"></div>
+
+    <header class="top layer" data-top>
+      <a class="brand" href={href('/', lang)} aria-label={`${site.name}, ${t.nav.home}`}>
+        <span class="mono" aria-hidden="true">RR</span>
+        <span class="full">{site.name}</span>
+      </a>
+      <nav aria-label={t.nav.menu} data-nav>
+        <span class="blob" aria-hidden="true" data-blob></span>
+        {
+          nav.map((item) => {
+            const to = href(item.to, lang);
+            const current = Astro.url.pathname.startsWith(to);
+            return (
+              <a href={to} aria-current={current ? 'page' : undefined} data-link>
+                <span class="roll"><span class="in" data-text={item.label}>{item.label}</span></span>
+              </a>
+            );
+          })
+        }
+      </nav>
+      {/* Interrupteur de langue : le curseur est sur la langue lue et glisse vers l'autre au survol. */}
+      <a class="lang" href={href(path, other)} hreflang={other} lang={other} aria-label={t.nav.switchLabel} data-cur={lang}>
+        <span class="knob" aria-hidden="true"></span>
+        <span class="code" aria-hidden="true" data-code="fr">FR</span>
+        <span class="code" aria-hidden="true" data-code="en">EN</span>
+      </a>
+    </header>
+
+    <main id="contenu" class="layer">
+      <slot />
+    </main>
+
+    <footer class="foot layer" data-foot>
+      <div class="wrap">
+        {
+          !plainFoot && (
+            <div class="call">
+              <span class="ring" aria-hidden="true"></span>
+              <div class="call-in" data-lit>
+                <p class="pill"><span></span>{t.home.availability}</p>
+                <h2 class="h2 big">{t.footer.title}</h2>
+                <p class="lede">{t.footer.text}</p>
+                <div class="mailrow">
+                  <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
+                  <button class="copy" type="button" data-copy={site.email} data-done={t.footer.copied} aria-label={t.footer.copy} title={t.footer.copy}>
+                    <svg class="ico i-copy" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9z M5 15H4V4h11v1"></path></svg>
+                    <svg class="ico i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+                  </button>
+                  <span class="said" role="status" aria-live="polite" data-said></span>
+                </div>
+                <a class="btn b1" href={href('/contact', lang)}>
+                  {t.home.contactMe}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                </a>
+              </div>
+            </div>
+          )
+        }
+
+        {!plainFoot && <LinkTiles lang={lang} />}
+      </div>
+
+      {/* Le nom en très grand, en contour : la couleur n'apparaît que sous le pointeur, comme une lampe. */}
+      <p class="ghost" aria-hidden="true" data-lit>{site.name}</p>
+
+      <div class="wrap legal">
+        <p>© 2026 {site.name}</p>
+        <p class="where">
+          <span class="live" aria-hidden="true"></span>
+          <span data-clock={t.footer.clock} data-lang={lang}>{t.footer.location}</span>
+        </p>
+        <a class="up" href="#contenu">
+          {t.footer.top}
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
+        </a>
+      </div>
+    </footer>
+
+    <script>
+      const root = document.documentElement;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Menu : une pastille lumineuse glisse vers le lien survolé, puis revient sur la page courante.
+      const nav = document.querySelector<HTMLElement>('[data-nav]');
+      const blob = document.querySelector<HTMLElement>('[data-blob]');
+      if (nav && blob) {
+        const links = [...nav.querySelectorAll<HTMLElement>('[data-link]')];
+        const home = links.find((l) => l.hasAttribute('aria-current')) ?? null;
+        const go = (el: HTMLElement | null) => {
+          if (!el) return (blob.style.opacity = '0');
+          blob.style.opacity = '1';
+          blob.style.width = `${el.offsetWidth}px`;
+          blob.style.translate = `${el.offsetLeft}px 0`;
+        };
+        links.forEach((l) => {
+          l.addEventListener('pointerenter', () => go(l));
+          l.addEventListener('focus', () => go(l));
+        });
+        nav.addEventListener('pointerleave', () => go(home));
+        nav.addEventListener('focusout', () => go(home));
+        go(home);
+        addEventListener('resize', () => go(home));
+      }
+      // L'en-tête se resserre et se floute quand on descend.
+      const top = document.querySelector<HTMLElement>('[data-top]');
+      // Sa hauteur réelle est publiée dans --header-h : les barres collantes des pages se placent juste dessous.
+      const measure = () => top && root.style.setProperty('--header-h', top.offsetHeight + 'px');
+      const onScroll = () => {
+        top?.classList.toggle('stuck', scrollY > 24);
+        measure();
+      };
+      addEventListener('scroll', onScroll, { passive: true });
+      addEventListener('resize', measure);
+      top?.addEventListener('transitionend', measure);
+      onScroll();
+
+      // Pied de page : la lampe du grand nom suit le pointeur.
+      const foot = document.querySelector<HTMLElement>('[data-foot]');
+      // Chaque élément éclairé reçoit la position du pointeur dans son propre repère.
+      const lit = foot ? [...foot.querySelectorAll<HTMLElement>('[data-lit]')] : [];
+      foot?.addEventListener('pointermove', (e) => {
+        for (const el of lit) {
+          const r = el.getBoundingClientRect();
+          el.style.setProperty('--fx', e.clientX - r.left + 'px');
+          el.style.setProperty('--fy', e.clientY - r.top + 'px');
+        }
+      });
+      // Copie de l'adresse e-mail, avec confirmation.
+      const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
+      const said = document.querySelector<HTMLElement>('[data-said]');
+      copy?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(copy.dataset.copy!);
+          copy.classList.add('ok');
+          if (said) said.textContent = copy.dataset.done!;
+          setTimeout(() => {
+            copy.classList.remove('ok');
+            if (said) said.textContent = '';
+          }, 2200);
+        } catch {
+          location.href = `mailto:${copy.dataset.copy}`;
+        }
+      });
+      // Heure qu'il est à Antananarivo, utile pour savoir quand écrire.
+      const clock = document.querySelector<HTMLElement>('[data-clock]');
+      if (clock) {
+        const fmt = new Intl.DateTimeFormat(clock.dataset.lang, { hour: '2-digit', minute: '2-digit', timeZone: 'Indian/Antananarivo' });
+        const tick = () => (clock.textContent = clock.dataset.clock!.replace('{time}', fmt.format(new Date())));
+        tick();
+        setInterval(tick, 20000);
+      }
+
+      // Halo qui suit le pointeur.
+      addEventListener('pointermove', (e) => {
+        root.style.setProperty('--mx', e.clientX + 'px');
+        root.style.setProperty('--my', e.clientY + 'px');
+      });
+
+      // Boutons aimantés, remplissage depuis le pointeur, onde au clic.
+      document.querySelectorAll<HTMLElement>('.btn').forEach((b) => {
+        b.addEventListener('pointermove', (e) => {
+          const r = b.getBoundingClientRect();
+          const x = e.clientX - r.left;
+          const y = e.clientY - r.top;
+          b.style.setProperty('--bx', x + 'px');
+          b.style.setProperty('--by', y + 'px');
+          if (!calm) b.style.translate = `${(x - r.width / 2) * 0.22}px ${(y - r.height / 2) * 0.32}px`;
+        });
+        b.addEventListener('pointerleave', () => (b.style.translate = '0 0'));
+        b.addEventListener('click', (e) => {
+          if (calm) return;
+          const r = b.getBoundingClientRect();
+          const wave = document.createElement('i');
+          wave.className = 'wave';
+          wave.style.left = e.clientX - r.left + 'px';
+          wave.style.top = e.clientY - r.top + 'px';
+          b.append(wave);
+          wave.addEventListener('animationend', () => wave.remove());
+        });
+      });
+
+      // Cartes : inclinaison en relief et reflet qui suit le pointeur.
+      document.querySelectorAll<HTMLElement>('.card, .tile').forEach((c) => {
+        c.addEventListener('pointermove', (e) => {
+          const r = c.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width;
+          const y = (e.clientY - r.top) / r.height;
+          c.style.setProperty('--cx', x * 100 + '%');
+          c.style.setProperty('--cy', y * 100 + '%');
+          if (!calm) {
+            c.style.setProperty('--rx', (0.5 - y) * 10 + 'deg');
+            c.style.setProperty('--ry', (x - 0.5) * 12 + 'deg');
+          }
+        });
+        c.addEventListener('pointerleave', () => {
+          c.style.setProperty('--rx', '0deg');
+          c.style.setProperty('--ry', '0deg');
+        });
+      });
+
+      // Constellation : des points qui dérivent et se relient au pointeur.
+      const cv = document.getElementById('sky') as HTMLCanvasElement;
+      const g = cv.getContext('2d')!;
+      const hi = getComputedStyle(root).getPropertyValue('--hi').trim();
+      let W = 0, H = 0, mx = -999, my = -999;
+      const P = Array.from({ length: innerWidth < 700 ? 45 : 90 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.0004,
+        vy: (Math.random() - 0.5) * 0.0004,
+      }));
+      const fit = () => {
+        W = cv.width = innerWidth;
+        H = cv.height = innerHeight;
+      };
+      fit();
+      addEventListener('resize', fit);
+      addEventListener('pointermove', (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+      });
+      const draw = () => {
+        g.clearRect(0, 0, W, H);
+        for (const p of P) {
+          p.x = (p.x + p.vx + 1) % 1;
+          p.y = (p.y + p.vy + 1) % 1;
+          const x = p.x * W, y = p.y * H, d = Math.hypot(x - mx, y - my);
+          g.fillStyle = `rgba(225,215,255,${d < 180 ? 0.95 : 0.35})`;
+          g.beginPath();
+          g.arc(x, y, d < 180 ? 2.2 : 1.2, 0, 7);
+          g.fill();
+          if (d < 180) {
+            g.globalAlpha = 0.55 - d / 330;
+            g.strokeStyle = hi;
+            g.beginPath();
+            g.moveTo(x, y);
+            g.lineTo(mx, my);
+            g.stroke();
+            g.globalAlpha = 1;
+          }
+        }
+        if (!calm && !document.hidden) requestAnimationFrame(draw);
+      };
+      draw();
+      document.addEventListener('visibilitychange', () => !document.hidden && !calm && draw());
+    </script>
+  </body>
+</html>
+
+<style>
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.1rem var(--pad);
+    transition: padding 0.35s, background 0.35s, backdrop-filter 0.35s;
+  }
+  .top.stuck {
+    padding-block: 0.55rem;
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    backdrop-filter: blur(16px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-right: auto;
+    font-weight: 650;
+  }
+  /* Monogramme : un anneau de lumière tourne autour. */
+  .mono {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: -0.02em;
+    background: var(--bg);
+    transition: scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.6);
+  }
+  .mono::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    border-radius: 50%;
+    background: conic-gradient(from var(--turn), var(--a1), var(--a2), var(--a3), var(--a1));
+    animation: turn 6s linear infinite;
+  }
+  .brand:hover .mono {
+    scale: 1.12;
+  }
+  .full {
+    opacity: 0.9;
+  }
+  @media (max-width: 52rem) {
+    .full {
+      display: none;
+    }
+  }
+
+  /* Menu : capsule de verre, pastille lumineuse qui glisse, texte qui roule. */
+  nav {
+    position: relative;
+    display: flex;
+    padding: 0.3rem;
+    border-radius: 99px;
+    border: 1px solid var(--edge);
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(14px);
+  }
+  .blob {
+    position: absolute;
+    top: 0.3rem;
+    bottom: 0.3rem;
+    left: 0;
+    border-radius: 99px;
+    opacity: 0;
+    background: linear-gradient(120deg, var(--a1), var(--a2));
+    box-shadow:
+      0 0 1.4rem color-mix(in srgb, var(--a1) 70%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition:
+      translate 0.5s cubic-bezier(0.3, 1.4, 0.4, 1),
+      width 0.5s cubic-bezier(0.3, 1.4, 0.4, 1),
+      opacity 0.3s;
+  }
+  nav a {
+    position: relative;
+    z-index: 1;
+    display: block;
+    padding: 0.55rem clamp(0.75rem, 1.6vw, 1.15rem);
+    border-radius: 99px;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  /* Le libellé monte et laisse place à son double, venu d'en bas. */
+  .roll {
+    display: block;
+    overflow: hidden;
+    height: 1.4em;
+    line-height: 1.4;
+  }
+  .in {
+    position: relative;
+    display: block;
+    transition: translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .in::after {
+    content: attr(data-text);
+    position: absolute;
+    left: 0;
+    top: 100%;
+  }
+  nav a:hover .in,
+  nav a:focus-visible .in {
+    translate: 0 -100%;
+  }
+  .lang {
+    --w: 2.25rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--w) var(--w);
+    align-items: center;
+    height: 2.6rem;
+    padding: 0.25rem;
+    border-radius: 99px;
+    border: 1px solid var(--edge);
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(14px);
+    transition:
+      border-color 0.3s,
+      box-shadow 0.4s;
+  }
+  .lang:hover,
+  .lang:focus-visible {
+    border-color: color-mix(in srgb, var(--hi) 70%, transparent);
+    box-shadow: 0 0 1.5rem color-mix(in srgb, var(--a1) 70%, transparent);
+  }
+  /* Curseur : une goutte de couleur sous la langue lue. */
+  .knob {
+    position: absolute;
+    left: 0.25rem;
+    top: 0.25rem;
+    bottom: 0.25rem;
+    width: var(--w);
+    border-radius: 99px;
+    background: linear-gradient(120deg, var(--a1), var(--a2));
+    box-shadow: 0 0 1rem color-mix(in srgb, var(--a2) 60%, transparent);
+    transition:
+      translate 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.5),
+      scale 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.5),
+      background 0.4s;
+  }
+  .lang[data-cur='en'] .knob {
+    translate: 100% 0;
+  }
+  /* Au survol, le curseur glisse vers l'autre langue : on voit ce que le clic va faire. */
+  .lang[data-cur='fr']:hover .knob,
+  .lang[data-cur='fr']:focus-visible .knob {
+    translate: 100% 0;
+    background: linear-gradient(120deg, var(--a2), var(--a3));
+  }
+  .lang[data-cur='en']:hover .knob,
+  .lang[data-cur='en']:focus-visible .knob {
+    translate: 0 0;
+    background: linear-gradient(120deg, var(--a3), var(--a2));
+  }
+  .lang:active .knob {
+    scale: 0.85;
+  }
+  .code {
+    position: relative;
+    text-align: center;
+    color: var(--soft);
+    transition:
+      color 0.3s,
+      scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.8);
+  }
+  .lang[data-cur='fr'] .code[data-code='fr'],
+  .lang[data-cur='en'] .code[data-code='en'] {
+    color: #fff;
+  }
+  .lang[data-cur='fr']:hover .code[data-code='fr'],
+  .lang[data-cur='en']:hover .code[data-code='en'],
+  .lang[data-cur='fr']:focus-visible .code[data-code='fr'],
+  .lang[data-cur='en']:focus-visible .code[data-code='en'] {
+    color: var(--soft);
+  }
+  .lang[data-cur='fr']:hover .code[data-code='en'],
+  .lang[data-cur='en']:hover .code[data-code='fr'],
+  .lang[data-cur='fr']:focus-visible .code[data-code='en'],
+  .lang[data-cur='en']:focus-visible .code[data-code='fr'] {
+    color: #fff;
+    scale: 1.15;
+  }
+
+  /* Téléphone : tout l'en-tête tient sur une ligne, sans défilement. */
+  @media (max-width: 30rem) {
+    .top {
+      gap: 0.4rem;
+      padding-inline: 0.75rem;
+    }
+    .mono {
+      width: 2.25rem;
+      height: 2.25rem;
+      font-size: 0.75rem;
+    }
+    .lang {
+      --w: 1.7rem;
+      height: 2.25rem;
+      padding: 0.2rem;
+      font-size: 0.68rem;
+    }
+    .knob {
+      left: 0.2rem;
+      top: 0.2rem;
+      bottom: 0.2rem;
+    }
+    nav a {
+      padding: 0.45rem 0.5rem;
+      font-size: 0.82rem;
+    }
+  }
+
+  /* Très petit écran : l'interrupteur se réduit à un seul rond, qui porte l'autre langue. */
+  @media (max-width: 22.4rem) {
+    nav a {
+      padding: 0.45rem 0.35rem;
+      font-size: 0.78rem;
+    }
+    .lang {
+      --w: 1.55rem;
+      grid-template-columns: var(--w);
+      font-size: 0.64rem;
+    }
+    .lang .knob {
+      translate: 0 0 !important;
+    }
+    .lang[data-cur='fr'] .code[data-code='fr'],
+    .lang[data-cur='en'] .code[data-code='en'] {
+      display: none;
+    }
+    .lang .code {
+      color: #fff !important;
+    }
+  }
+
+  /* ---------- Pied de page ---------- */
+  .foot {
+    position: relative;
+    overflow: hidden;
+    margin-top: clamp(3rem, 8vw, 6rem);
+    padding-top: clamp(2rem, 6vw, 4rem);
+  }
+  /* Carte d'appel : liseré lumineux qui tourne en permanence. */
+  .call {
+    position: relative;
+    border-radius: 2rem;
+  }
+  .call .ring {
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--turn), transparent 0 50%, var(--a3), var(--hi), var(--a2), transparent 95%);
+    animation: turn 6s linear infinite;
+  }
+  .call-in {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    padding: clamp(1.5rem, 5vw, 3.5rem);
+    border-radius: inherit;
+    overflow: hidden;
+    background:
+      radial-gradient(34rem circle at var(--fx, 80%) var(--fy, 0%), color-mix(in srgb, var(--a1) 45%, transparent), transparent 65%),
+      linear-gradient(160deg, color-mix(in srgb, var(--bg) 78%, #fff 7%), var(--bg));
+  }
+  .big {
+    font-size: clamp(2rem, 6vw, 4.2rem);
+    margin-top: 0.4rem;
+  }
+  .mailrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.9rem;
+    margin-block: 0.6rem 0.8rem;
+    max-width: 100%;
+  }
+  .mail {
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: clamp(0.7rem, 3.6vw, 1.9rem);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    background: linear-gradient(90deg, var(--a2), var(--hi), var(--a3)) 0 100% / 100% 3px no-repeat;
+    padding-bottom: 0.35rem;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+  .mail:hover {
+    color: var(--hi);
+    text-shadow: 0 0 2rem color-mix(in srgb, var(--a1) 80%, transparent);
+  }
+  .copy {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    border: 1px solid var(--edge);
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+    transition: border-color 0.3s, color 0.3s, background 0.3s, scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.8);
+  }
+  .copy:hover {
+    border-color: var(--hi);
+    color: var(--hi);
+    scale: 1.1;
+  }
+  .copy .ico {
+    grid-area: 1 / 1;
+    transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.8), opacity 0.25s;
+  }
+  .copy .i-ok {
+    scale: 0;
+    opacity: 0;
+  }
+  .copy.ok {
+    background: #3dffa2;
+    border-color: transparent;
+    color: #0a0514;
+  }
+  .copy.ok .i-copy {
+    scale: 0;
+    opacity: 0;
+  }
+  .copy.ok .i-ok {
+    scale: 1;
+    opacity: 1;
+  }
+  .said {
+    font-size: 0.9rem;
+    color: #3dffa2;
+  }
+  .ghost {
+    margin-top: clamp(2rem, 6vw, 4rem);
+    text-align: center;
+    white-space: nowrap;
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: 4.2vw;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--hi) 38%, transparent);
+    background: radial-gradient(22rem circle at var(--fx, -50rem) var(--fy, -50rem), #fff, var(--hi) 25%, var(--a2) 55%, transparent 75%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    user-select: none;
+  }
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1.5rem;
+    padding-block: 1.5rem 2rem;
+    font-size: 0.88rem;
+    color: var(--soft);
+  }
+  .where {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .live {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--hi);
+    box-shadow: 0 0 0.7rem var(--hi);
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  .up {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .up .ico {
+    width: 1.05rem;
+    height: 1.05rem;
+    transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.8);
+  }
+  .up:hover {
+    color: var(--hi);
+  }
+  .up:hover .ico {
+    translate: 0 -0.3rem;
+  }
+</style>

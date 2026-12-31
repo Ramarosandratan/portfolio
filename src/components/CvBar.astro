@@ -1,0 +1,395 @@
+---
+// Barre d'écran des pages CV (absente à l'impression) : retour, choix de la version,
+// langue, impression, et un menu de téléchargement à deux options (numérique, papier).
+import { site, href, asset, type Lang } from '../data/site';
+import { dict } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  mode: 'digital' | 'paper';
+}
+const { lang, mode } = Astro.props;
+const t = dict(lang);
+const other: Lang = lang === 'fr' ? 'en' : 'fr';
+const page = (m: 'digital' | 'paper', l: Lang) => href(m === 'paper' ? '/cv/print' : '/cv', l);
+const options = [
+  {
+    key: 'digital',
+    title: t.cv.digital,
+    hint: t.cv.digitalHint,
+    icon: 'M4 5h16v11H4z M9 20h6 M12 16v4',
+    files: [
+      { code: 'FR', to: asset(site.cv) },
+      { code: 'EN', to: asset(site.cvEn) },
+    ],
+  },
+  {
+    key: 'paper',
+    title: t.cv.paper,
+    hint: t.cv.paperHint,
+    icon: 'M7 8V3h10v5 M7 17H4V8h16v9h-3 M7 13h10v8H7z',
+    files: [
+      { code: 'FR', to: asset(site.cvPaper) },
+      { code: 'EN', to: asset(site.cvPaperEn) },
+    ],
+  },
+];
+---
+
+<nav class="cvbar" aria-label={t.cv.title}>
+  <a class="item back" href={href('/', lang)}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    <span>{t.cv.back}</span>
+  </a>
+
+  <span class="seg" role="group" aria-label={t.cv.view} data-mode={mode}>
+    <i class="knob" aria-hidden="true"></i>
+    <a href={page('digital', lang)} aria-current={mode === 'digital' ? 'page' : undefined}>{t.cv.digitalShort}</a>
+    <a href={page('paper', lang)} aria-current={mode === 'paper' ? 'page' : undefined}>{t.cv.paperShort}</a>
+  </span>
+
+  <span class="grow"></span>
+
+  <a class="item" href={page(mode, other)} hreflang={other} lang={other}>{other.toUpperCase()}</a>
+
+  {
+    mode === 'paper' ? (
+      <button class="item" type="button" data-print>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 8V3h10v5 M7 17H4V8h16v9h-3 M7 13h10v8H7z" />
+        </svg>
+        <span>{t.cv.print}</span>
+      </button>
+    ) : (
+      <a class="item" href={`${page('paper', lang)}#print`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 8V3h10v5 M7 17H4V8h16v9h-3 M7 13h10v8H7z" />
+        </svg>
+        <span>{t.cv.print}</span>
+      </a>
+    )
+  }
+
+  <details class="dl" data-dl>
+    <summary class="item main">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10.500l5 5 5-5 M5 20h14" /></svg>
+      <span>{t.cv.download}</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </summary>
+    <div class="menu">
+      {
+        options.map((o) => (
+          <div class={`opt ${o.key}${o.key === mode ? ' here' : ''}`}>
+            <span class="sym">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={o.icon} />
+              </svg>
+            </span>
+            <p>
+              <b>{o.title}</b>
+              <span>{o.hint}</span>
+            </p>
+            <span class="files">
+              {o.files.map((f) => (
+                <a href={f.to} download aria-label={`${o.title} — ${f.code} (PDF)`} class={f.code.toLowerCase() === lang ? 'mine' : ''}>
+                  {f.code}
+                </a>
+              ))}
+            </span>
+          </div>
+        ))
+      }
+    </div>
+  </details>
+</nav>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('[data-dl]')!;
+  // Le menu se referme au clic ailleurs, à Échap, et après un téléchargement.
+  addEventListener('click', (e) => {
+    if (!menu.contains(e.target as Node) || (e.target as HTMLElement).closest('.files a')) menu.open = false;
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu.open) {
+      menu.open = false;
+      menu.querySelector('summary')!.focus();
+    }
+  });
+  // Impression : sur la version papier, le bouton imprime ; arrivé depuis la version
+  // numérique (#print), l'impression se lance une fois les polices chargées.
+  document.querySelector('[data-print]')?.addEventListener('click', () => print());
+  if (location.hash === '#print' && document.querySelector('[data-print]')) {
+    history.replaceState(null, '', location.pathname);
+    document.fonts.ready.then(() => setTimeout(() => print(), 300));
+  }
+</script>
+
+<style>
+  .cvbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.8rem;
+    background: rgba(10, 5, 20, 0.86);
+    backdrop-filter: blur(12px);
+    color: #f1ecff;
+    font: 600 14px/1.2 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  }
+  .grow {
+    flex: 1;
+  }
+  .item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background 0.2s;
+  }
+  .item:hover {
+    border-color: #dcc4ff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .cvbar :focus-visible {
+    outline: 2px solid #dcc4ff;
+    outline-offset: 2px;
+  }
+  svg {
+    flex: none;
+    width: 1.05rem;
+    height: 1.05rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Choix de la version : un interrupteur dont la pastille glisse. */
+  .seg {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .seg a {
+    position: relative;
+    padding: 0.38rem 0.9rem;
+    border-radius: 99px;
+    color: #cdbfe8;
+    text-align: center;
+    text-decoration: none;
+    transition: color 0.25s;
+  }
+  .seg a[aria-current],
+  .seg a:hover {
+    color: #fff;
+  }
+  .knob {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 99px;
+    background: linear-gradient(120deg, #8a3ffc, #ff4fa3);
+    transition:
+      transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1),
+      background 0.3s;
+  }
+  .seg[data-mode='paper'] .knob {
+    transform: translateX(100%);
+    background: #f4f1ea;
+  }
+  .seg[data-mode='paper'] a[aria-current] {
+    color: #17131f;
+  }
+
+  /* Téléchargement : un bouton, deux options, deux langues. */
+  .dl {
+    position: relative;
+  }
+  summary {
+    list-style: none;
+    user-select: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .main {
+    border-color: transparent;
+    background: linear-gradient(120deg, #8a3ffc, #ff4fa3);
+    color: #fff;
+    box-shadow: 0 6px 22px -8px #ff4fa3;
+  }
+  .main:hover {
+    border-color: transparent;
+    background: linear-gradient(120deg, #9b57ff, #ff68b1);
+  }
+  .chev {
+    width: 0.9rem;
+    height: 0.9rem;
+    transition: transform 0.25s;
+  }
+  [open] .chev {
+    transform: rotate(180deg);
+  }
+  .menu {
+    position: absolute;
+    top: calc(100% + 0.55rem);
+    right: 0;
+    display: grid;
+    gap: 0.4rem;
+    width: min(23rem, calc(100vw - 1.2rem));
+    padding: 0.5rem;
+    border-radius: 1.1rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #170c2c;
+    box-shadow: 0 24px 60px -12px #000;
+    animation: drop 0.22s ease-out;
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-0.4rem);
+    }
+  }
+  .opt {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.65rem;
+    border-radius: 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .opt.here {
+    border-color: rgba(220, 196, 255, 0.45);
+  }
+  .sym {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 0.7rem;
+    background: linear-gradient(135deg, #8a3ffc, #ff4fa3);
+    color: #fff;
+  }
+  .paper .sym {
+    background: #f4f1ea;
+    color: #17131f;
+  }
+  .opt p {
+    margin: 0;
+    min-width: 0;
+  }
+  .opt b {
+    display: block;
+    font-weight: 700;
+  }
+  .opt p span {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 12px;
+    font-weight: 500;
+    color: #bcaedb;
+  }
+  .files {
+    display: flex;
+    gap: 0.3rem;
+  }
+  .files a {
+    display: grid;
+    place-items: center;
+    min-width: 2.5rem;
+    height: 2.25rem;
+    border-radius: 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .files a.mine {
+    border-color: #dcc4ff;
+    background: rgba(220, 196, 255, 0.16);
+  }
+  .files a:hover {
+    border-color: #fff;
+    background: #fff;
+    color: #17131f;
+  }
+
+  @media (max-width: 54rem) {
+    /* Sur petit écran, le menu s'ouvre sur toute la largeur de la barre. */
+    .dl {
+      position: static;
+    }
+    .menu {
+      top: calc(100% + 0.3rem);
+      left: 0.5rem;
+      right: 0.5rem;
+      width: auto;
+    }
+    .back span,
+    [data-print] span,
+    a.item[href$='#print'] span {
+      display: none;
+    }
+    .item {
+      padding-inline: 0.7rem;
+    }
+    .seg a {
+      padding-inline: 0.65rem;
+    }
+  }
+  @media (max-width: 26rem) {
+    .cvbar {
+      gap: 0.3rem;
+      padding-inline: 0.5rem;
+      font-size: 13px;
+    }
+    /* Le téléchargement prend sa propre ligne, sur toute la largeur. */
+    .dl {
+      flex: 1 1 100%;
+    }
+    .main {
+      justify-content: center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .knob,
+    .chev {
+      transition: none;
+    }
+    .menu {
+      animation: none;
+    }
+  }
+  @media print {
+    .cvbar {
+      display: none;
+    }
+  }
+</style>

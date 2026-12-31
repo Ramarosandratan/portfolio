@@ -1,0 +1,233 @@
+---
+// Illustration d'un projet : un dessin au trait qui se trace, avec quelques touches de couleur animées.
+// Tant qu'un parent porte l'attribut data-wait, le tracé attend (la page Projets le retire à l'arrivée à l'écran).
+interface Props {
+  id: string;
+  class?: string;
+  [key: string]: unknown;
+}
+const { id, class: cls, ...rest } = Astro.props;
+---
+
+<svg class:list={['pa', cls]} viewBox="0 0 240 180" aria-hidden="true" {...rest}>
+  {
+    id === 'workflows-orange' && (
+      <>
+        {/* Un processus BPMN : départ, tâche, décision, deux branches. Un jeton le parcourt. */}
+        <circle class="l" pathLength="1" cx="24" cy="90" r="11" />
+        <path class="l" pathLength="1" style="--d:.15" d="M35 90h21m-7-6 7 6-7 6" />
+        <rect class="l" pathLength="1" style="--d:.3" x="58" y="68" width="54" height="44" rx="9" />
+        <path class="l thin" pathLength="1" style="--d:.55" d="M70 83h30M70 91h30M70 99h18" />
+        <path class="l" pathLength="1" style="--d:.6" d="M112 90h20m-7-6 7 6-7 6" />
+        <path class="l" pathLength="1" style="--d:.75" d="M150 72l18 18-18 18-18-18z" />
+        <path class="l" pathLength="1" style="--d:.95" d="M144 84l12 12m0-12-12 12" />
+        <path class="l" pathLength="1" style="--d:1.05" d="M150 72V44h26m-7-6 7 6-7 6" />
+        <path class="l" pathLength="1" style="--d:1.05" d="M150 108v28h26m-7-6 7 6-7 6" />
+        <rect class="l" pathLength="1" style="--d:1.3" x="178" y="24" width="46" height="40" rx="9" />
+        <rect class="l" pathLength="1" style="--d:1.3" x="178" y="116" width="46" height="40" rx="9" />
+        <path class="l ok" pathLength="1" style="--d:1.6" d="M191 44l7 7 13-14" />
+        <path class="l thin" pathLength="1" style="--d:1.6" d="M189 130h24M189 138h24M189 146h14" />
+        <circle class="f tok" style="--d:1.4;offset-path:path('M35 90H132L150 72V44H178')" r="5" />
+        <circle class="f tok two" style="--d:1.4;offset-path:path('M35 90H132L150 108V136H178')" r="5" />
+      </>
+    )
+  }
+  {
+    id === 'pronostics-hippiques' && (
+      <>
+        {/* Un pronostic : des barres qui montent, une courbe de tendance, une jauge de probabilité. */}
+        <path class="l" pathLength="1" d="M26 26v126h198" />
+        <rect class="f bar" style="--d:.2" x="44" y="112" width="26" height="40" rx="5" />
+        <rect class="f bar" style="--d:.35" x="86" y="84" width="26" height="68" rx="5" />
+        <rect class="f bar" style="--d:.5" x="128" y="98" width="26" height="54" rx="5" />
+        <rect class="f bar hi" style="--d:.65" x="170" y="56" width="26" height="96" rx="5" />
+        <path class="l" pathLength="1" style="--d:.9" d="M57 96l42-28 42 14 42-42 26-16" />
+        <path class="l" pathLength="1" style="--d:1.5" d="M196 22h14v14" />
+        <circle class="f dot" style="--d:1.1" cx="57" cy="96" r="5" />
+        <circle class="f dot" style="--d:1.2" cx="99" cy="68" r="5" />
+        <circle class="f dot" style="--d:1.3" cx="141" cy="82" r="5" />
+        <circle class="f dot" style="--d:1.4" cx="183" cy="40" r="5" />
+        <circle class="l thin" pathLength="1" style="--d:1.2" cx="70" cy="40" r="17" />
+        <path class="l gauge" pathLength="1" style="--d:1.6" d="M70 23a17 17 0 1 1-16.200 22" />
+      </>
+    )
+  }
+  {
+    id === 'api-quincaillerie' && (
+      <>
+        {/* Une API : une fenêtre, trois routes, leur réponse, et un cadenas pour la connexion par jeton. */}
+        <rect class="l" pathLength="1" x="18" y="18" width="204" height="144" rx="14" />
+        <path class="l" pathLength="1" style="--d:.3" d="M18 46h204" />
+        <circle class="f dot a" style="--d:.3" cx="36" cy="32" r="4" />
+        <circle class="f dot b" style="--d:.4" cx="50" cy="32" r="4" />
+        <circle class="f dot c" style="--d:.5" cx="64" cy="32" r="4" />
+        <rect class="f pill" style="--d:.5" x="34" y="62" width="38" height="16" rx="8" />
+        <path class="l" pathLength="1" style="--d:.7" d="M82 70h70" />
+        <circle class="f dot ok" style="--d:1.1" cx="168" cy="70" r="5" />
+        <rect class="f pill hi" style="--d:.65" x="34" y="90" width="38" height="16" rx="8" />
+        <path class="l" pathLength="1" style="--d:.85" d="M82 98h50" />
+        <circle class="f dot ok" style="--d:1.25" cx="148" cy="98" r="5" />
+        <rect class="f pill" style="--d:.8" x="34" y="118" width="38" height="16" rx="8" />
+        <path class="l" pathLength="1" style="--d:1" d="M82 126h62" />
+        <circle class="f dot ok" style="--d:1.4" cx="160" cy="126" r="5" />
+        <rect class="l" pathLength="1" style="--d:1.3" x="182" y="112" width="26" height="22" rx="5" />
+        <path class="l" pathLength="1" style="--d:1.5" d="M187 112v-7a8 8 0 0 1 16 0v7" />
+        <circle class="f tok" style="--d:1.2;offset-path:path('M82 70H152')" r="4" />
+        <circle class="f tok two" style="--d:1.2;offset-path:path('M82 126H144')" r="4" />
+      </>
+    )
+  }
+  {
+    id === 'assistant-recherche-emploi' && (
+      <>
+        {/* Des offres triées à la loupe, puis une lettre rédigée, avec une étincelle pour l'IA. */}
+        <rect class="l thin" pathLength="1" x="30" y="30" width="78" height="50" rx="9" />
+        <rect class="l" pathLength="1" style="--d:.2" x="20" y="42" width="78" height="50" rx="9" />
+        <path class="l thin" pathLength="1" style="--d:.45" d="M32 56h34M32 66h52M32 76h26" />
+        <circle class="l" pathLength="1" style="--d:.6" cx="92" cy="112" r="20" />
+        <path class="l" pathLength="1" style="--d:.8" d="M106 126l18 18" />
+        <path class="l ok" pathLength="1" style="--d:1" d="M83 112l7 7 12-13" />
+        <path class="l" pathLength="1" style="--d:.9" d="M118 66h18m-7-6 7 6-7 6" />
+        <path class="l" pathLength="1" style="--d:1.1" d="M146 28h48l22 22v104h-70z" />
+        <path class="l" pathLength="1" style="--d:1.4" d="M194 28v22h22" />
+        <path class="l thin" pathLength="1" style="--d:1.5" d="M160 72h42M160 86h42M160 100h42M160 114h24" />
+        <path class="l sign" pathLength="1" style="--d:1.8" d="M160 138c6-10 10-10 12 0s8 6 10-2 6-4 10 2" />
+        <path class="f star" style="--d:1.3" d="M214 96l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" />
+        <path class="f star small" style="--d:1.6" d="M124 20l2.500 7.500 7.500 2.500-7.500 2.500-2.500 7.500-2.500-7.500-7.500-2.500 7.500-2.500z" />
+      </>
+    )
+  }
+</svg>
+
+<style>
+  .pa {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  /* Traits : ils se tracent l'un après l'autre. */
+  .l {
+    stroke-dasharray: 1;
+    animation: pa-draw 1.1s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--d, 0) * 1s) backwards;
+  }
+  .thin {
+    stroke-width: 1.6;
+    opacity: 0.65;
+  }
+  .ok {
+    stroke: #4dffa9;
+    stroke-width: 3;
+  }
+  .gauge,
+  .sign {
+    stroke: var(--a2);
+    stroke-width: 3.2;
+  }
+  @keyframes pa-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  /* Touches de couleur : elles éclosent après le tracé. */
+  .f {
+    stroke: none;
+    fill: var(--a2);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pa-pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.7) calc(var(--d, 0) * 1s + 0.3s) backwards;
+  }
+  @keyframes pa-pop {
+    from {
+      opacity: 0;
+      scale: 0.2;
+    }
+  }
+  .hi {
+    fill: var(--hi);
+  }
+  .dot {
+    fill: #fff;
+  }
+  .dot.ok {
+    fill: #4dffa9;
+  }
+  .dot.a {
+    fill: var(--a2);
+  }
+  .dot.b {
+    fill: var(--hi);
+  }
+  .dot.c {
+    fill: var(--a3);
+  }
+  .pill {
+    fill: color-mix(in srgb, var(--a2) 85%, #fff);
+  }
+  .pill.hi {
+    fill: var(--hi);
+  }
+  /* Barres : elles poussent depuis la base. */
+  .bar {
+    transform-origin: bottom;
+    opacity: 0.9;
+    animation: pa-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1.3) calc(var(--d, 0) * 1s) backwards;
+  }
+  @keyframes pa-grow {
+    from {
+      scale: 1 0;
+    }
+  }
+  /* Jetons : ils circulent en boucle le long de leur chemin. */
+  .tok {
+    fill: #fff;
+    filter: drop-shadow(0 0 4px var(--hi));
+    animation:
+      pa-pop 0.4s calc(var(--d, 0) * 1s) backwards,
+      pa-run 3.6s cubic-bezier(0.5, 0, 0.5, 1) calc(var(--d, 0) * 1s) infinite;
+  }
+  .tok.two {
+    animation-delay: calc(var(--d, 0) * 1s + 1.8s);
+  }
+  @keyframes pa-run {
+    0% {
+      offset-distance: 0%;
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      offset-distance: 100%;
+      opacity: 0;
+    }
+  }
+  /* Étincelles : elles scintillent. */
+  .star {
+    fill: var(--hi);
+    filter: drop-shadow(0 0 5px var(--hi));
+    animation:
+      pa-pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.7) calc(var(--d, 0) * 1s) backwards,
+      pa-twinkle 2.8s ease-in-out calc(var(--d, 0) * 1s + 0.6s) infinite;
+  }
+  .star.small {
+    fill: var(--a2);
+  }
+  @keyframes pa-twinkle {
+    50% {
+      scale: 0.6;
+      rotate: 45deg;
+    }
+  }
+  /* Le dessin attend tant qu'un parent le demande. */
+  :global([data-wait]) .pa * {
+    animation-play-state: paused;
+  }
+  @media (scripting: none) {
+    .pa * {
+      animation: none;
+    }
+  }
+</style>
