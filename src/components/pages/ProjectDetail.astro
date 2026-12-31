@@ -1,0 +1,702 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectArt from '../ProjectArt.astro';
+import { href, type Lang } from '../../data/site';
+import { projects } from '../../data/projects';
+import { dict } from '../../i18n';
+
+interface Props {
+  lang: Lang;
+  id: string;
+}
+const { lang, id } = Astro.props;
+const t = dict(lang);
+const p = t.projects;
+const index = projects.findIndex((x) => x.id === id);
+const project = projects[index];
+const d = p.data[id];
+const prev = projects[(index + projects.length - 1) % projects.length];
+const next = projects[(index + 1) % projects.length];
+// Une teinte par projet, prise dans la palette.
+const tints = ['var(--a1)', 'var(--a2)', 'var(--a3)', 'var(--hi)'];
+const tint = tints[index % tints.length];
+const n = project.technologies.length;
+---
+
+<Base title={`${d.title}${t.meta.suffix}`} description={d.summary} lang={lang} path={`/projects/${id}`}>
+  <article class="section wrap" style={`--tint:${tint}`}>
+    <div class="topline">
+      <a class="back" href={href('/projects', lang)}>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+        {p.back}
+      </a>
+      <p class="count" aria-hidden="true"><b>{index + 1}</b> / {projects.length}</p>
+    </div>
+
+    <header class="head" data-head>
+      <div class="intro">
+        <p class="context">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={d.note ? 'M4 8h16v11H4z M9 8V5.500h6V8 M4 13h16' : 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M5 20a7 7 0 0 1 14 0'} />
+          </svg>
+          {d.context}
+        </p>
+        <h1 class="title">{d.title}</h1>
+        <p class="lede">{d.summary}</p>
+        {
+          project.codeUrl && (
+            <a class="btn b1 code" href={project.codeUrl} rel="noopener">
+              <svg class="gh" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+              </svg>
+              {p.code}
+            </a>
+          )
+        }
+        {
+          d.note && (
+            <p class="note">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3 M12 14.500v2.500" />
+              </svg>
+              {d.note}
+            </p>
+          )
+        }
+      </div>
+
+      {/* Système solaire : l'illustration au centre, les technologies en orbite. */}
+      <div class="system">
+        <span class="sun" aria-hidden="true"></span>
+        <span class="path" aria-hidden="true"></span>
+        <ProjectArt id={id} class="big" />
+        <h2 class="sr">{p.technologies}</h2>
+        <ul class="techs">
+          {
+            project.technologies.map((x, i) => (
+              <li style={`--a:${(360 / n) * i}deg`}>
+                <span>{x}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </header>
+
+    {/* Du problème à la solution : un courant relie les deux panneaux. */}
+    <div class="story" data-story>
+      <section class="panel ask">
+        <span class="mark" aria-hidden="true">?</span>
+        <h2>{p.problem}</h2>
+        <p>{d.problem}</p>
+      </section>
+      <div class="flow" aria-hidden="true">
+        <i></i><i></i><i></i>
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+      </div>
+      <section class="panel answer">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>
+        </span>
+        <h2>{d.solutionIsRole ? p.myRole : p.solution}</h2>
+        <p>{d.solution}</p>
+      </section>
+    </div>
+  </article>
+
+  {/* Projet précédent et projet suivant. */}
+  <nav class="wrap pager" aria-label={p.others}>
+    {
+      [
+        { x: prev, label: p.prev, cls: 'prev' },
+        { x: next, label: p.next, cls: 'next' },
+      ].map(({ x, label, cls }) => (
+        <a class={`go ${cls}`} href={href(`/projects/${x.id}`, lang)} style={`--tint:${tints[projects.indexOf(x) % tints.length]}`}>
+          <span class="wash" aria-hidden="true" />
+          <span class="lab">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={cls === 'prev' ? 'M19 12H5M11 6l-6 6 6 6' : 'M5 12h14M13 6l6 6-6 6'} />
+            </svg>
+            {label}
+          </span>
+          <strong>{p.data[x.id].title}</strong>
+          <ProjectArt id={x.id} class="mini" />
+        </a>
+      ))
+    }
+  </nav>
+
+  <script>
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // L'illustration et le halo suivent légèrement le pointeur.
+    const head = document.querySelector<HTMLElement>('[data-head]');
+    if (head && !calm) {
+      head.addEventListener('pointermove', (e) => {
+        const r = head.getBoundingClientRect();
+        head.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+        head.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+      });
+      head.addEventListener('pointerleave', () => (head.style.removeProperty('--mx'), head.style.removeProperty('--my')));
+    }
+    // Le courant passe du problème à la solution quand le bloc arrive à l'écran.
+    const story = document.querySelector<HTMLElement>('[data-story]');
+    if (story) {
+      story.classList.add('ready');
+      const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && (story.classList.add('lit'), io.disconnect())), {
+        threshold: 0.45,
+      });
+      io.observe(story);
+    }
+  </script>
+</Base>
+
+<style>
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--hi);
+    font-weight: 600;
+  }
+  .back .ico {
+    transition: translate 0.3s;
+  }
+  .back:hover .ico {
+    translate: -0.35rem 0;
+  }
+  .count {
+    font-family: var(--name);
+    font-weight: 700;
+    color: var(--soft);
+  }
+  .count b {
+    font-size: 1.7rem;
+    color: #fff;
+  }
+
+  /* ---------- En-tête ---------- */
+  .head {
+    display: grid;
+    gap: 2.5rem;
+    align-items: center;
+    margin-block: 1.5rem clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .head > * {
+    min-width: 0;
+  }
+  /* Sécurité : une pastille en orbite ne doit jamais élargir la page. */
+  article {
+    overflow-x: clip;
+  }
+  @media (min-width: 52rem) {
+    .head {
+      grid-template-columns: 1fr auto;
+      gap: clamp(3.5rem, 7vw, 6rem);
+    }
+  }
+  .context {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding: 0.3rem 0.85rem 0.3rem 0.6rem;
+    border-radius: 99px;
+    border: 1px solid color-mix(in srgb, var(--tint) 55%, transparent);
+    background: color-mix(in srgb, var(--tint) 14%, transparent);
+    color: var(--hi);
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  .context .ico {
+    width: 1.1rem;
+    height: 1.1rem;
+    stroke-width: 1.8;
+  }
+  .head .lede {
+    margin-top: 1rem;
+  }
+  .code {
+    margin-top: 1.75rem;
+  }
+  .gh {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: currentColor;
+    stroke: none;
+  }
+  .note {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.5rem;
+    padding: 0.8rem 1.1rem;
+    border-left: 3px solid var(--a2);
+    border-radius: 0 0.8rem 0.8rem 0;
+    background: rgba(255, 255, 255, 0.05);
+    max-width: 55ch;
+  }
+  .note .ico {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    stroke-width: 1.8;
+    color: var(--a2);
+  }
+
+  /* ---------- Système : illustration et technologies ---------- */
+  .system {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+  }
+  .sun {
+    position: absolute;
+    top: 0;
+    width: min(70%, 16rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: conic-gradient(from var(--turn), var(--tint), var(--a2), var(--tint), var(--a3), var(--tint));
+    filter: blur(55px);
+    opacity: 0.6;
+    animation: turn 10s linear infinite;
+    translate: calc(var(--mx, 0) * -30px) calc(var(--my, 0) * -30px);
+    transition: translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .path {
+    display: none;
+  }
+  .system :global(.big) {
+    position: relative;
+    width: min(80%, 18rem);
+    color: #fff;
+    filter: drop-shadow(0 0 1rem color-mix(in srgb, var(--tint) 80%, transparent));
+    translate: calc(var(--mx, 0) * 22px) calc(var(--my, 0) * 22px);
+    transition: translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* Téléphone : les technologies sont de simples pastilles sous l'illustration. */
+  .techs {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+  }
+  .techs span {
+    display: block;
+    padding: 0.32rem 0.85rem;
+    border-radius: 99px;
+    border: 1px solid color-mix(in srgb, var(--tint) 50%, rgba(255, 255, 255, 0.2));
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(10px);
+    font-weight: 600;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  /* Grand écran : elles tournent en orbite autour de l'illustration. */
+  @media (min-width: 52rem) {
+    .system {
+      --size: clamp(17rem, 30vw, 25rem);
+      width: var(--size);
+      height: var(--size);
+      margin-inline: 3.75rem;
+      place-items: center;
+    }
+    .sun {
+      top: auto;
+      width: 62%;
+    }
+    .path {
+      display: block;
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px dashed color-mix(in srgb, var(--tint) 60%, transparent);
+      opacity: 0.7;
+      animation: orbit 90s linear infinite reverse;
+    }
+    .system :global(.big) {
+      width: 58%;
+    }
+    .techs {
+      position: absolute;
+      inset: 0;
+      display: block;
+      animation: orbit 48s linear infinite;
+    }
+    .techs li {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(var(--a)) translateX(calc(var(--size) / 2)) rotate(calc(var(--a) * -1));
+    }
+    /* Chaque pastille tourne à l'envers de l'orbite : son texte reste droit. */
+    .techs span {
+      animation: orbit 48s linear infinite reverse;
+      transition:
+        background 0.3s,
+        color 0.3s,
+        box-shadow 0.3s;
+    }
+    .techs span:hover {
+      background: #fff;
+      color: #0a0514;
+      box-shadow: 0 0 1.5rem var(--tint);
+    }
+    .system:hover .techs,
+    .system:hover .techs span {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes orbit {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* ---------- Du problème à la solution ---------- */
+  .story {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 52rem) {
+    .story {
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 0;
+    }
+  }
+  .panel {
+    position: relative;
+    padding: clamp(1.4rem, 3vw, 2.25rem);
+    border-radius: 1.75rem;
+    overflow: hidden;
+    backdrop-filter: blur(16px);
+    transition:
+      border-color 0.8s,
+      box-shadow 0.8s,
+      background 0.8s;
+  }
+  .panel h2 {
+    position: relative;
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+    letter-spacing: -0.03em;
+    margin-bottom: 0.7rem;
+  }
+  .panel p {
+    position: relative;
+    color: var(--soft);
+    font-size: clamp(1rem, 1.4vw, 1.1rem);
+    max-width: 60ch;
+  }
+  /* Le problème : sombre, en pointillés, avec un grand point d'interrogation. */
+  .ask {
+    border: 1px dashed rgba(255, 255, 255, 0.28);
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+  .ask .mark {
+    position: absolute;
+    right: 0.1em;
+    top: -0.22em;
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: clamp(9rem, 18vw, 14rem);
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.16);
+    animation: sway 6s ease-in-out infinite;
+  }
+  @keyframes sway {
+    50% {
+      rotate: 8deg;
+      translate: 0 0.5rem;
+    }
+  }
+  /* La solution : elle s'allume quand le courant l'atteint. */
+  .answer {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+  .story:not(.ready) .answer,
+  .lit .answer {
+    border-color: color-mix(in srgb, var(--tint) 85%, #fff);
+    background:
+      radial-gradient(24rem circle at 100% 0, color-mix(in srgb, var(--tint) 38%, transparent), transparent 65%),
+      color-mix(in srgb, var(--bg) 62%, transparent);
+    box-shadow: 0 2rem 4.5rem -2.5rem var(--tint);
+    transition-delay: 0.9s;
+  }
+  .answer .mark {
+    position: absolute;
+    right: 1.25rem;
+    top: 1.25rem;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: #4dffa9;
+    scale: 0;
+    transition: scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.8) 1.1s;
+  }
+  .story:not(.ready) .answer .mark,
+  .lit .answer .mark {
+    scale: 1;
+  }
+  .answer .mark svg {
+    width: 1.7rem;
+    fill: none;
+    stroke: #0a0514;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .answer .mark path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.5s 1.5s;
+  }
+  .story:not(.ready) .answer .mark path,
+  .lit .answer .mark path {
+    stroke-dashoffset: 0;
+  }
+  .answer h2 {
+    padding-right: 3.5rem;
+  }
+  /* Le courant : trois points qui filent du problème vers la solution. */
+  .flow {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 3.5rem;
+  }
+  .flow::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    translate: -50% 0;
+    background: linear-gradient(rgba(255, 255, 255, 0.25), var(--tint));
+  }
+  .flow svg {
+    position: relative;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0.55rem;
+    border-radius: 50%;
+    background: var(--tint);
+    fill: none;
+    stroke: #0a0514;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    rotate: 90deg;
+    box-shadow: 0 0 1.5rem var(--tint);
+    scale: 0.4;
+    opacity: 0;
+    transition:
+      scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.8) 0.5s,
+      opacity 0.4s 0.5s;
+  }
+  .story:not(.ready) .flow svg,
+  .lit .flow svg {
+    scale: 1;
+    opacity: 1;
+  }
+  .flow i {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: -0.25rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0.8rem var(--tint);
+    opacity: 0;
+  }
+  .lit .flow i {
+    animation: fall 1.8s linear infinite;
+  }
+  .flow i:nth-child(2) {
+    animation-delay: 0.6s;
+  }
+  .flow i:nth-child(3) {
+    animation-delay: 1.2s;
+  }
+  @keyframes fall {
+    0% {
+      top: 0;
+      opacity: 0;
+    }
+    20%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      top: 100%;
+      opacity: 0;
+    }
+  }
+  @media (min-width: 52rem) {
+    .flow {
+      width: clamp(4rem, 8vw, 7rem);
+      height: auto;
+    }
+    .flow::before {
+      left: 0;
+      right: 0;
+      top: 50%;
+      bottom: auto;
+      width: auto;
+      height: 2px;
+      translate: 0 -50%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), var(--tint));
+    }
+    .flow svg {
+      rotate: 0deg;
+    }
+    .flow i {
+      left: 0;
+      top: 50%;
+      margin: -0.25rem 0 0;
+    }
+    .lit .flow i {
+      animation-name: run;
+    }
+    @keyframes run {
+      0% {
+        left: 0;
+        opacity: 0;
+      }
+      20%,
+      80% {
+        opacity: 1;
+      }
+      100% {
+        left: 100%;
+        opacity: 0;
+      }
+    }
+  }
+
+  /* ---------- Projet précédent / suivant ---------- */
+  .pager {
+    display: grid;
+    gap: 1rem;
+    margin-top: clamp(1rem, 3vw, 2rem);
+  }
+  @media (min-width: 46rem) {
+    .pager {
+      grid-template-columns: 1fr 1.4fr;
+    }
+  }
+  .go {
+    position: relative;
+    display: grid;
+    align-content: end;
+    gap: 0.5rem;
+    min-height: 11rem;
+    padding: 1.4rem;
+    border-radius: 1.75rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--tint) 40%, transparent);
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(16px);
+    transition:
+      border-color 0.3s,
+      box-shadow 0.4s;
+  }
+  .go:hover,
+  .go:focus-visible {
+    border-color: color-mix(in srgb, var(--tint) 85%, #fff);
+    box-shadow: 0 2rem 4rem -2.5rem var(--tint);
+  }
+  /* La teinte du projet envahit le panneau au survol. */
+  .wash {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, color-mix(in srgb, var(--tint) 55%, transparent), transparent 75%);
+    clip-path: circle(0% at 100% 100%);
+    transition: clip-path 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .prev .wash {
+    background: linear-gradient(240deg, color-mix(in srgb, var(--tint) 55%, transparent), transparent 75%);
+    clip-path: circle(0% at 0% 100%);
+  }
+  .go:hover .wash,
+  .go:focus-visible .wash {
+    clip-path: circle(150% at 100% 100%);
+  }
+  .prev:hover .wash,
+  .prev:focus-visible .wash {
+    clip-path: circle(150% at 0% 100%);
+  }
+  .lab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--hi);
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  .next .lab {
+    flex-direction: row-reverse;
+    justify-self: start;
+  }
+  .lab .ico {
+    width: 1.1rem;
+    height: 1.1rem;
+    transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.6);
+  }
+  .prev:hover .lab .ico {
+    translate: -0.35rem 0;
+  }
+  .next:hover .lab .ico {
+    translate: 0.35rem 0;
+  }
+  .go strong {
+    position: relative;
+    max-width: 16ch;
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: clamp(1.3rem, 2.6vw, 2rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .go :global(.mini) {
+    position: absolute;
+    right: 1.2rem;
+    top: 1.2rem;
+    width: clamp(6.5rem, 14vw, 10rem);
+    color: #fff;
+    opacity: 0.7;
+    transition:
+      opacity 0.4s,
+      scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.3);
+    transform-origin: top right;
+  }
+  .go:hover :global(.mini) {
+    opacity: 1;
+    scale: 1.12;
+  }
+</style>

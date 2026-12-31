@@ -1,0 +1,1697 @@
+---
+// CV : deux feuilles A4 autonomes, pensées pour l'impression et le PDF (npm run cv).
+// Page 1 : qui je suis et mon parcours. Page 2 : les projets en détail.
+// Elles reprennent les textes validés du site ; rien n'est écrit ici.
+import '@fontsource-variable/syne';
+import '@fontsource-variable/bricolage-grotesque/wdth.css';
+import QRCode from 'qrcode';
+import CvBar from '../CvBar.astro';
+import ProjectArt from '../ProjectArt.astro';
+import portrait from '../../assets/portrait.jpg';
+import { site, href, asset, type Lang } from '../../data/site';
+import { projects } from '../../data/projects';
+import { dict } from '../../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const p = t.projects;
+const portfolio = lang === 'en' ? `${site.url}en/` : site.url;
+// Adresse du portfolio en deux lignes : le domaine, puis le chemin.
+const [host, ...rest] = portfolio.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/');
+const path = '/' + rest.join('/');
+const canonical = new URL(href('/cv', lang), Astro.site).href;
+// QR code du portfolio, dessiné sur place : aucun service extérieur.
+const qr = await QRCode.toString(portfolio, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#ffffff', light: '#0000' } });
+const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const contacts = [
+  { icon: 'M3 6h18v12H3z M3 7l9 6 9-6', text: site.email, to: `mailto:${site.email}` },
+  { icon: 'M7 3h10v18H7z M11 18h2', text: site.phone, to: site.whatsapp },
+  { icon: 'M12 21s7-6.200 7-11a7 7 0 0 0-14 0c0 4.800 7 11 7 11z M12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', text: t.footer.location, to: '' },
+  { icon: 'M4 9h3.500v11H4z M5.750 4a1.900 1.900 0 1 0 0 3.800 1.900 1.900 0 0 0 0-3.800z M10.500 9H14v1.600c.6-1 1.800-1.900 3.500-1.900 3 0 3.500 2.100 3.500 4.600V20h-3.500v-5.700c0-1.300-.3-2.300-1.600-2.300S14 13 14 14.300V20h-3.500z', text: short(site.linkedin).replace('linkedin.com/in/', 'in/'), to: site.linkedin },
+  { icon: 'M9 19c-4 1.300-4-2-6-2.500 M15 21v-3.500c0-1 .1-1.400-.5-2 2.800-.3 5.500-1.400 5.500-6a4.600 4.600 0 0 0-1.300-3.200 4.200 4.200 0 0 0-.1-3.200s-1.100-.3-3.500 1.300a12.300 12.300 0 0 0-6.200 0C6.500 2.800 5.400 3.100 5.400 3.100a4.200 4.200 0 0 0-.1 3.200A4.600 4.600 0 0 0 4 9.500c0 4.600 2.700 5.700 5.500 6-.6.600-.6 1.200-.5 2V21', text: short(site.github), to: site.github },
+];
+// Une couleur par poste, du plus récent au plus ancien.
+const jobTints = ['#e0368a', '#6d28d9', '#2f6bff', '#7a6a9c'];
+// Colonne sombre : une icône et une couleur par famille de compétences, un code par langue.
+const groupIcons = [
+  'M8 7l-5 5 5 5 M16 7l5 5-5 5 M13.500 5l-3 14',
+  'M4 4.500h16v6H4z M4 13.500h16v6H4z M7.500 7.500h.01 M7.500 16.500h.01',
+  'M4 6c0-1.700 3.600-3 8-3s8 1.300 8 3-3.600 3-8 3-8-1.300-8-3z M4 6v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6 M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3',
+  'M14.500 6.500a4 4 0 0 0-5.200 5.200L4 17l3 3 5.300-5.300a4 4 0 0 0 5.200-5.200l-2.600 2.600-2.400-.6-.6-2.400z',
+];
+const groupTints = ['#ff9bcb', '#ffd08a', '#9cc0ff', '#c9a8ff'];
+const langCodes = ['MG', 'FR', 'EN'];
+// Profil : le texte validé, où chaque employeur prend la couleur de son poste dans le parcours
+// et où les technologies citées ressortent. Aucun mot n'est ajouté.
+const employers = t.experience.work.slice(0, 3).map((j) => j.company.split(',')[0]);
+const techs = ['Django', 'PostgreSQL', 'Angular', 'Java', 'Quarkus'];
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const pitch = t.home.paragraph.replace(new RegExp(`\\b(${[...employers, ...techs].map(esc).join('|')})\\b`, 'gi'), (m) => {
+  const i = employers.findIndex((e) => e.toLowerCase() === m.toLowerCase());
+  return i >= 0 ? `<b style="--tint:${jobTints[i]}">${m}</b>` : `<em>${m}</em>`;
+});
+// En-tête : les trois technologies du titre gravitent autour du portrait.
+const stack = t.home.jobTitle.split(' / ').map((x, i) => (i === 0 ? x.split(' ').pop()! : x));
+const satAngles = [-52, 8, 132];
+const satTints = ['#ffd08a', '#ff9bcb', '#9cc0ff'];
+const tints = ['#6d28d9', '#e0368a', '#2f6bff', '#8a3ffc'];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${t.cv.title} — ${site.name}`}</title>
+    <meta name="description" content={t.cv.description} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={asset('favicon.svg')} />
+  </head>
+  <body>
+    <CvBar lang={lang} mode="digital" />
+
+    <main>
+      {/* ---------- Page 1 : profil et parcours ---------- */}
+      <div class="sheet" data-sheet>
+        <header class="head">
+          <div class="who">
+            <h1>
+              <span>Rinasoa</span>
+              Ramarosandratana
+            </h1>
+            <div class="under">
+              <div>
+                <p class="role">{t.home.jobTitle}</p>
+                <p class="tag">{t.home.tagline}</p>
+              </div>
+              <a class="qr tall" href={portfolio}>
+                <span class="code" set:html={qr} />
+                <span class="cap">
+                  <b>{t.cv.scan}</b>
+                </span>
+              </a>
+            </div>
+          </div>
+          <div class="portrait">
+            <i class="orbit o2"><b style="--a:-38deg" /><b style="--a:150deg" /></i>
+            <i class="orbit o1">
+              {stack.map((x, i) => (
+                <em class="sat" style={`--a:${satAngles[i]}deg;--c:${satTints[i]}`}>
+                  {x}
+                </em>
+              ))}
+            </i>
+            <span class="photo">
+              <img src={portrait.src} alt={site.name} width="560" height="560" />
+            </span>
+          </div>
+        </header>
+
+        <div class="cols">
+          <aside>
+            <section>
+              <h2>{t.cv.contact}</h2>
+              <ul class="contact">
+                {
+                  contacts.map((c) => (
+                    <li>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={c.icon} />
+                      </svg>
+                      {c.to ? <a href={c.to}>{c.text}</a> : <span>{c.text}</span>}
+                    </li>
+                  ))
+                }
+              </ul>
+            </section>
+
+            <section>
+              <h2>{t.skills.title}</h2>
+              {
+                t.skills.groups.map((g, i) => (
+                  <div class="group" style={`--tint:${groupTints[i % groupTints.length]}`}>
+                    <h3>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={groupIcons[i % groupIcons.length]} />
+                      </svg>
+                      {g.title}
+                    </h3>
+                    <p>{g.items.join(' · ')}</p>
+                  </div>
+                ))
+              }
+            </section>
+
+            <section>
+              <h2>{t.experience.languagesTitle}</h2>
+              <ul class="tongues">
+                {
+                  t.experience.languages.map((l, i) => {
+                    const [name, level] = l.split(/\s?:\s/);
+                    return (
+                      <li>
+                        <i aria-hidden="true">{langCodes[i]}</i>
+                        <b>{name}</b>
+                        <span>{level}</span>
+                      </li>
+                    );
+                  })
+                }
+              </ul>
+            </section>
+
+            <section>
+              <h2>{t.experience.educationTitle}</h2>
+              <ul class="plain school">
+                {
+                  t.experience.education.map((e) => (
+                    <li>
+                      <span class="grad">{e.period}</span>
+                      <div>
+                        <b>{e.title}</b>
+                        {e.school}
+                      </div>
+                    </li>
+                  ))
+                }
+              </ul>
+            </section>
+            <i class="rings" aria-hidden="true" />
+          </aside>
+
+          <div class="main-col">
+            <section>
+              <h2>{t.cv.profile}</h2>
+              <div class="pitch">
+                <p class="profile" set:html={pitch} />
+                <p class="avail">
+                  <i aria-hidden="true" />
+                  {t.home.availability}
+                </p>
+              </div>
+            </section>
+
+            <section>
+              <h2>{t.experience.workTitle}</h2>
+              <ol class="jobs">
+                {
+                  t.experience.work.map((j, i) => (
+                    <li class={i === 0 ? 'now' : ''} style={`--tint:${jobTints[i % jobTints.length]}`}>
+                      <span class="yr" aria-hidden="true">{j.period.match(/\d{4}/)?.[0]}</span>
+                      <div class="line">
+                        <h3>{j.title}</h3>
+                        <span class="when">{j.period}</span>
+                      </div>
+                      <p class="where">{j.company}</p>
+                      <ul>
+                        {j.bullets.map((b) => (
+                          <li>{b}</li>
+                        ))}
+                      </ul>
+                      {j.tags.length > 0 && <p class="tags">{j.tags.map((x) => <span>{x}</span>)}</p>}
+                    </li>
+                  ))
+                }
+              </ol>
+            </section>
+          </div>
+        </div>
+        <p class="folio">
+          <span>{site.name}</span>
+          <b>1 / 2</b>
+        </p>
+      </div>
+
+      {/* ---------- Page 2 : les projets en détail ---------- */}
+      <div class="sheet" data-sheet>
+        <header class="strip">
+          <p>
+            <img src={portrait.src} alt="" width="560" height="560" />
+            <b>{site.name}</b>
+            {t.home.jobTitle}
+          </p>
+          <span>{short(portfolio)}</span>
+        </header>
+
+        <div class="page2">
+          <section>
+            <h2>{t.cv.projects}</h2>
+            <p class="lead">{p.intro}</p>
+            <ul class="projects">
+              {
+                projects.map((x, i) => {
+                  const d = p.data[x.id];
+                  return (
+                    <li style={`--tint:${tints[i % tints.length]}`}>
+                      <div class="pic">
+                        <ProjectArt id={x.id} />
+                      </div>
+                      <div class="body">
+                        <div class="line">
+                          <h3>{d.title}</h3>
+                          <span class="ctx">{d.context}</span>
+                        </div>
+                        <div class="two">
+                          <div>
+                            <h4 class="q">{p.problem}</h4>
+                            <p>{d.problem}</p>
+                          </div>
+                          <div>
+                            <h4 class="a">{d.solutionIsRole ? p.myRole : p.solution}</h4>
+                            <p>{d.solution}</p>
+                          </div>
+                        </div>
+                        <div class="foot">
+                          <p class="tags">
+                            {x.technologies.map((k) => (
+                              <span>{k}</span>
+                            ))}
+                          </p>
+                          {x.codeUrl ? (
+                            <a class="link" href={x.codeUrl}>
+                              {short(x.codeUrl)}
+                            </a>
+                          ) : (
+                            <p class="link muted">{d.note}</p>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })
+              }
+            </ul>
+          </section>
+        </div>
+
+        <footer class="end">
+          <div class="pass">
+            <span class="photo">
+              <img src={portrait.src} alt="" width="560" height="560" />
+            </span>
+            <div class="say">
+              <p class="call">{t.footer.title}</p>
+              <p class="sub">{t.footer.text}</p>
+              <p class="reach">
+                <a href={`mailto:${site.email}`}>{site.email}</a>
+                <a href={site.whatsapp}>{site.phone}</a>
+              </p>
+            </div>
+            <div class="when-free">
+              <span class="week" aria-hidden="true">
+                {t.work.days.map((x, i) => (
+                  <span class={i > 4 ? 'day off' : 'day'}>
+                    <i />
+                    <i />
+                    <b>{x}</b>
+                  </span>
+                ))}
+              </span>
+              <p>{t.work.points[1]}</p>
+            </div>
+          </div>
+          <i class="tear" aria-hidden="true" />
+          <a class="stub" href={portfolio}>
+            <span class="code" set:html={qr} />
+            <b>{t.cv.scan}</b>
+            <span class="url">
+              {host}
+              <br />
+              {path}
+            </span>
+          </a>
+        </footer>
+        <p class="folio">
+          <span>{site.name}</span>
+          <b>2 / 2</b>
+        </p>
+      </div>
+    </main>
+
+    <script>
+      // À l'écran, les feuilles se réduisent pour tenir dans la fenêtre ; à l'impression elles gardent leur taille.
+      const sheets = document.querySelectorAll<HTMLElement>('[data-sheet]');
+      const fit = () => sheets.forEach((s) => (s.style.zoom = String(Math.min(1, (innerWidth - 16) / 794))));
+      addEventListener('resize', fit);
+      fit();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  :root {
+    --ink: #1c1330;
+    --soft: #4d4366;
+    --a1: #6d28d9;
+    --a2: #e0368a;
+    --a3: #2f6bff;
+    --hi: #dcc4ff;
+    --night: #150a2b;
+    --line: #e4dcf3;
+    --name: 'Syne Variable', system-ui, sans-serif;
+    --ui: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  }
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    background: #0a0514;
+    font-family: var(--ui);
+    font-size: 9.2pt;
+    line-height: 1.42;
+    color: var(--ink);
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  ul,
+  ol {
+    list-style: none;
+  }
+  /* Les illustrations sont fixes sur le CV. */
+  .pa * {
+    animation: none !important;
+  }
+
+  /* ---------- Barre d'écran (absente à l'impression) ---------- */
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.9rem;
+    background: rgba(10, 5, 20, 0.85);
+    backdrop-filter: blur(12px);
+    color: #f1ecff;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .bar .grow {
+    flex: 1;
+  }
+  .bar a,
+  .bar button {
+    padding: 0.45rem 0.9rem;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .bar a:hover,
+  .bar button:hover {
+    border-color: var(--hi);
+  }
+  .bar .main {
+    border-color: transparent;
+    background: linear-gradient(120deg, #8a3ffc, #ff4fa3);
+    color: #fff;
+  }
+
+  /* ---------- Feuilles ---------- */
+  .sheet {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    margin: 16px auto 28px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 30px 80px -20px #000;
+    display: flex;
+    flex-direction: column;
+    break-after: page;
+  }
+  .sheet:last-child {
+    break-after: auto;
+  }
+  @media print {
+    body {
+      background: #fff;
+    }
+    .bar {
+      display: none;
+    }
+    .sheet {
+      margin: 0;
+      box-shadow: none;
+      zoom: 1 !important;
+    }
+  }
+  /* Numéro de page, en bas de chaque feuille. */
+  .folio {
+    position: absolute;
+    left: 14mm;
+    right: 14mm;
+    bottom: 7mm;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.6pt;
+    color: #8a80a3;
+  }
+  .folio b {
+    color: var(--a1);
+  }
+
+  /* ---------- Page 1 ---------- */
+  /* En-tête : la nuit améthyste du site. */
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8mm;
+    padding: 9mm 14mm 9mm;
+    color: #fff;
+    background:
+      radial-gradient(70mm 50mm at 0% 0%, rgba(138, 63, 252, 0.95), transparent 70%),
+      radial-gradient(70mm 55mm at 100% 10%, rgba(255, 79, 163, 0.75), transparent 70%),
+      radial-gradient(90mm 50mm at 55% 130%, rgba(61, 123, 255, 0.7), transparent 70%),
+      var(--night);
+  }
+  .head {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 68mm 1fr;
+    gap: 0;
+    height: 57mm;
+    padding: 0 14mm 0 0;
+  }
+  .head > * {
+    position: relative;
+  }
+  /* Le portrait et ses orbites : deux anneaux et leurs planètes, comme les anneaux tournants du site. */
+  .portrait {
+    display: grid;
+    place-items: center;
+  }
+  .orbit {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--d);
+    height: var(--d);
+    margin: calc(var(--d) / -2);
+    border-radius: 50%;
+    border: 0.25mm dashed rgba(255, 255, 255, 0.3);
+  }
+  .orbit.o1 {
+    --d: 61mm;
+  }
+  .orbit.o2 {
+    --d: 78mm;
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .orbit b {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.6mm;
+    height: 2.6mm;
+    margin: -1.3mm;
+    border-radius: 50%;
+    background: #ffd08a;
+    box-shadow: 0 0 3mm 0.6mm rgba(255, 208, 138, 0.6);
+    transform: rotate(var(--a)) translateX(calc(var(--d) / 2));
+  }
+  .orbit b + b {
+    width: 1.8mm;
+    height: 1.8mm;
+    margin: -0.9mm;
+    background: #fff;
+    box-shadow: 0 0 3mm 0.6mm rgba(220, 196, 255, 0.8);
+  }
+  .orbit.o2 b {
+    background: #ff8cc4;
+    box-shadow: 0 0 3mm 0.6mm rgba(255, 79, 163, 0.7);
+  }
+  .orbit.o2 b + b {
+    background: #9cc0ff;
+    box-shadow: 0 0 3mm 0.6mm rgba(61, 123, 255, 0.8);
+  }
+  .who {
+    align-self: center;
+    padding-left: 9mm;
+  }
+  .under {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5mm;
+    margin-top: 3.4mm;
+  }
+  .under .role {
+    margin-top: 0;
+    font-size: 9.9pt;
+    white-space: nowrap;
+  }
+  /* Photo dans un anneau aux couleurs du site. */
+  .photo {
+    flex: none;
+    width: 48mm;
+    height: 48mm;
+    padding: 1.3mm;
+    border-radius: 50%;
+    background: conic-gradient(from 200deg, #8a3ffc, #ff4fa3, #ffd08a, #3d7bff, #dcc4ff, #8a3ffc);
+    box-shadow: 0 0 9mm rgba(138, 63, 252, 0.65);
+  }
+  .photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 0.8mm solid var(--night);
+    object-fit: cover;
+  }
+  .qr.tall {
+    flex-direction: column;
+    gap: 1.6mm;
+    padding: 2.8mm 2.8mm 2mm;
+    text-align: center;
+  }
+  .qr.tall .code {
+    width: 17mm;
+    height: 17mm;
+  }
+  .qr.tall .cap {
+    max-width: 21mm;
+  }
+  .qr.tall b {
+    margin: 0;
+    font-size: 7.2pt;
+    line-height: 1.15;
+  }
+  .strip p {
+    display: flex;
+    align-items: center;
+  }
+  .strip img {
+    width: 8mm;
+    height: 8mm;
+    margin-right: 2.5mm;
+    border-radius: 50%;
+    border: 0.4mm solid var(--hi);
+    object-fit: cover;
+  }
+  h1 {
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: 21pt;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+  h1 span {
+    display: block;
+    font-weight: 500;
+    color: var(--hi);
+  }
+  .role {
+    margin-top: 4mm;
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: 11.5pt;
+    letter-spacing: -0.01em;
+  }
+  .tag {
+    margin-top: 1.5mm;
+    max-width: 100mm;
+    font-size: 10pt;
+    color: #e9defa;
+  }
+  .qr {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 3.5mm;
+    padding: 3.5mm;
+    border-radius: 4mm;
+    border: 0.3mm solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+  .qr .code {
+    display: block;
+    width: 23mm;
+    height: 23mm;
+  }
+  .qr svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .qr .cap {
+    max-width: 28mm;
+    font-size: 7.6pt;
+    line-height: 1.3;
+    color: #e9defa;
+    overflow-wrap: anywhere;
+  }
+  .qr b {
+    display: block;
+    margin-bottom: 1mm;
+    font-family: var(--name);
+    font-size: 8.8pt;
+    color: #fff;
+  }
+  /* Deux colonnes. */
+  .cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 68mm 1fr;
+    min-height: 0;
+  }
+  aside {
+    padding: 9mm 7mm 16mm 14mm;
+    background: linear-gradient(#efe5fc, #f8f4fe 45%);
+    border-right: 0.3mm solid var(--line);
+  }
+  .main-col {
+    padding: 9mm 14mm 16mm 9mm;
+  }
+  section + section {
+    margin-top: 6.5mm;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 2.5mm;
+    margin-bottom: 2.7mm;
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: 11.5pt;
+    letter-spacing: -0.01em;
+    color: var(--a1);
+  }
+  /* Petite étoile à quatre branches devant chaque titre, comme sur le site. */
+  h2::before {
+    content: '';
+    flex: none;
+    width: 3.4mm;
+    height: 3.4mm;
+    background: linear-gradient(135deg, var(--a2), var(--a1));
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+  h2::after {
+    content: '';
+    flex: 1;
+    height: 0.3mm;
+    background: linear-gradient(90deg, var(--line), transparent);
+  }
+  h3 {
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: 10.4pt;
+    letter-spacing: -0.01em;
+  }
+  /* Colonne de gauche. */
+  .contact li {
+    display: flex;
+    align-items: center;
+    gap: 2.4mm;
+    margin-bottom: 1.5mm;
+    font-size: 7.9pt;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  /* L'adresse e-mail tient sur une seule ligne. */
+  .contact li:first-child {
+    font-size: 7.3pt;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .contact svg {
+    flex: none;
+    width: 4mm;
+    height: 4mm;
+    fill: none;
+    stroke: var(--a1);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  aside section + section {
+    margin-top: 5.2mm;
+  }
+  .group + .group {
+    margin-top: 2.1mm;
+  }
+  .group h3 {
+    margin-bottom: 0.6mm;
+    font-size: 9.2pt;
+    color: var(--a2);
+  }
+  .group p {
+    color: var(--soft);
+    font-size: 8.8pt;
+  }
+  .plain li + li {
+    margin-top: 2.2mm;
+  }
+  .plain li {
+    color: var(--soft);
+    font-size: 8.8pt;
+  }
+  .plain b {
+    display: block;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .langs li {
+    font-size: 8.2pt;
+    white-space: nowrap;
+  }
+  .langs b {
+    display: inline;
+    margin-right: 1.6mm;
+  }
+  .langs li + li {
+    margin-top: 1.2mm;
+  }
+  .end .qr {
+    padding: 2.5mm;
+  }
+  .end .qr .code {
+    width: 17mm;
+    height: 17mm;
+  }
+  .plain i {
+    margin-left: 1mm;
+    font-style: normal;
+    font-weight: 600;
+    color: var(--a2);
+  }
+  /* Colonne principale. */
+  .profile {
+    color: var(--soft);
+  }
+  .avail {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.8mm;
+    margin-top: 3.2mm;
+    padding: 1.2mm 3.4mm;
+    border-radius: 99px;
+    background: #efe6fc;
+    color: var(--a1);
+    font-weight: 700;
+    font-size: 8.6pt;
+  }
+  .avail i {
+    width: 1.9mm;
+    height: 1.9mm;
+    border-radius: 50%;
+    background: #19c37d;
+  }
+  /* Frise : un trait et un point par poste ; le poste actuel est allumé. */
+  .jobs {
+    position: relative;
+    padding-left: 6mm;
+  }
+  .jobs::before {
+    content: '';
+    position: absolute;
+    left: 1.1mm;
+    top: 1.8mm;
+    bottom: 1mm;
+    width: 0.4mm;
+    background: linear-gradient(var(--a2), var(--a1) 40%, var(--line));
+  }
+  .jobs > li {
+    position: relative;
+  }
+  .jobs > li + li {
+    margin-top: 4mm;
+  }
+  .jobs > li::before {
+    content: '';
+    position: absolute;
+    left: -6mm;
+    top: 1.2mm;
+    width: 2.6mm;
+    height: 2.6mm;
+    border-radius: 50%;
+    border: 0.45mm solid var(--a1);
+    background: #fff;
+  }
+  .jobs > .now::before {
+    border-color: var(--a2);
+    background: var(--a2);
+    box-shadow: 0 0 0 1.1mm rgba(224, 54, 138, 0.18);
+  }
+  .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 3mm;
+  }
+  .when {
+    flex: none;
+    font-weight: 700;
+    font-size: 8.6pt;
+    color: var(--a2);
+  }
+  .where {
+    font-weight: 600;
+    color: var(--a1);
+  }
+  .jobs ul {
+    margin-top: 1.4mm;
+  }
+  .jobs ul li {
+    position: relative;
+    padding-left: 3.4mm;
+    color: var(--soft);
+  }
+  .jobs ul li + li {
+    margin-top: 0.5mm;
+  }
+  .jobs ul li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.68em;
+    width: 1.4mm;
+    height: 0.35mm;
+    background: var(--a2);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2mm;
+    margin-top: 1.6mm;
+  }
+  .tags span {
+    padding: 0.3mm 2.3mm;
+    border-radius: 99px;
+    border: 0.25mm solid #d6c6f2;
+    background: #faf7ff;
+    font-size: 7.8pt;
+    font-weight: 600;
+    color: var(--a1);
+  }
+
+  /* ---------- Page 2 ---------- */
+  .strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6mm;
+    padding: 3.6mm 14mm;
+    color: #fff;
+    font-size: 8.2pt;
+    white-space: nowrap;
+    background:
+      radial-gradient(60mm 30mm at 0% 0%, rgba(138, 63, 252, 0.95), transparent 70%),
+      radial-gradient(60mm 30mm at 100% 0%, rgba(255, 79, 163, 0.7), transparent 70%),
+      var(--night);
+  }
+  .strip b {
+    margin-right: 2.5mm;
+    font-family: var(--name);
+    font-size: 9.6pt;
+  }
+  .strip span {
+    color: var(--hi);
+    font-weight: 600;
+  }
+  .page2 {
+    flex: 1;
+    padding: 7mm 14mm 0;
+  }
+  .lead {
+    margin: -1mm 0 5mm;
+    color: var(--soft);
+  }
+  /* Les projets en parcours : un astre par projet, tour à tour à gauche et à droite,
+     reliés par un trait pointillé qui serpente d'un astre au suivant. */
+  .projects {
+    --disc: 33mm;
+    --gap: 9mm;
+    --bend: 5mm;
+    --path: 0.45mm dashed #c9b6ee;
+  }
+  .projects li {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--disc) 1fr;
+    gap: 7mm;
+    min-height: var(--disc);
+  }
+  .projects li:nth-child(even) {
+    grid-template-columns: 1fr var(--disc);
+  }
+  .projects li:nth-child(even) .pic {
+    order: 2;
+  }
+  .projects li + li {
+    margin-top: var(--gap);
+  }
+  /* Le trait : il descend sous l'astre, traverse l'intervalle, puis rejoint l'astre suivant. */
+  .projects li:not(:last-child)::after,
+  .projects li:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+  }
+  .projects li:not(:last-child)::after {
+    top: calc(var(--disc) + 1.2mm);
+    bottom: calc(var(--gap) / -2);
+    left: calc(var(--disc) / 2);
+    right: calc(var(--disc) / 2 + var(--bend));
+    border-left: var(--path);
+    border-bottom: var(--path);
+    border-bottom-left-radius: var(--bend);
+  }
+  .projects li:nth-child(even):not(:last-child)::after {
+    left: calc(var(--disc) / 2 + var(--bend));
+    right: calc(var(--disc) / 2);
+    border-left: 0;
+    border-right: var(--path);
+    border-radius: 0 0 var(--bend) 0;
+  }
+  .projects li:not(:first-child)::before {
+    top: calc(var(--gap) / -2);
+    left: calc(var(--disc) / 2);
+    width: var(--bend);
+    height: calc(var(--gap) / 2 - 1.6mm);
+    border-top: var(--path);
+    border-left: var(--path);
+    border-top-left-radius: var(--bend);
+  }
+  .projects li:nth-child(even)::before {
+    left: auto;
+    right: calc(var(--disc) / 2);
+    border-left: 0;
+    border-right: var(--path);
+    border-radius: 0 var(--bend) 0 0;
+  }
+  .pic {
+    position: relative;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: var(--disc);
+    height: var(--disc);
+    border-radius: 50%;
+    border: 0.7mm solid var(--tint);
+    background:
+      radial-gradient(circle at 75% 15%, color-mix(in srgb, var(--tint) 80%, transparent), transparent 62%),
+      var(--night);
+    box-shadow: 0 0 0 1.6mm color-mix(in srgb, var(--tint) 14%, #fff);
+    color: #fff;
+  }
+  /* Une petite lune sur le bord de chaque astre. */
+  .pic::after {
+    content: '';
+    position: absolute;
+    top: 2.2mm;
+    right: 2.2mm;
+    width: 3mm;
+    height: 3mm;
+    border-radius: 50%;
+    border: 0.5mm solid #fff;
+    background: var(--tint);
+  }
+  .projects li:nth-child(even) .pic::after {
+    right: auto;
+    left: 2.2mm;
+  }
+  .pic svg {
+    width: 21mm;
+    stroke-width: 3;
+  }
+  /* Le problème, puis la réponse : une question, une coche. */
+  h4::before {
+    display: inline-grid;
+    place-items: center;
+    width: 3.5mm;
+    height: 3.5mm;
+    margin-right: 1.4mm;
+    border-radius: 50%;
+    font-family: var(--ui);
+    font-size: 6.6pt;
+    font-weight: 800;
+    line-height: 1;
+    vertical-align: 0.1mm;
+  }
+  h4.q::before {
+    content: '?';
+    border: 0.3mm dashed var(--tint);
+  }
+  h4.a::before {
+    content: '✓';
+    background: var(--tint);
+    color: #fff;
+  }
+  .projects .ctx {
+    flex: none;
+    padding: 0.2mm 2.4mm;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--tint) 12%, #fff);
+    color: var(--tint);
+    font-size: 7.8pt;
+    font-weight: 700;
+  }
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 6mm;
+    margin-top: 1.4mm;
+  }
+  h4 {
+    margin-bottom: 0.4mm;
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: 8.4pt;
+    color: var(--tint);
+  }
+  .two p {
+    font-size: 8.3pt;
+    line-height: 1.38;
+    color: var(--soft);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1mm 4mm;
+    margin-top: 1.8mm;
+  }
+  .foot .tags {
+    margin-top: 0;
+  }
+  .link {
+    display: block;
+    font-size: 8pt;
+    font-weight: 600;
+    color: var(--a1);
+  }
+  .link.muted {
+    color: #8a80a3;
+  }
+  /* Bandeau de fin : l'appel et les moyens de me joindre. */
+  .end {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6mm;
+    margin: 4mm 14mm 16mm;
+    padding: 4mm 6mm;
+    border-radius: 5mm;
+    color: #fff;
+    background:
+      radial-gradient(60mm 40mm at 0% 0%, rgba(138, 63, 252, 0.95), transparent 70%),
+      radial-gradient(60mm 40mm at 100% 100%, rgba(255, 79, 163, 0.7), transparent 70%),
+      var(--night);
+  }
+  .end .photo {
+    width: 21mm;
+    height: 21mm;
+    padding: 0.8mm;
+  }
+  .end .photo img {
+    border-width: 0.5mm;
+  }
+  .end .say {
+    flex: 1;
+  }
+  /* Filet aurore sous l'en-tête. */
+  .head::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.1mm;
+    background: linear-gradient(90deg, #8a3ffc, #ff4fa3, #ffd08a, #3d7bff);
+  }
+  .call {
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: 12.5pt;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+  }
+  .reach {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1mm 6mm;
+    margin-top: 1.6mm;
+    font-weight: 700;
+    color: var(--hi);
+  }
+  /* ---------- Page 1 : la colonne de nuit ----------
+     La zone du portrait et la colonne de gauche ne font qu'une : une colonne sombre
+     qui descend de l'en-tête jusqu'au bas de la page. */
+  .head::after {
+    left: 68mm;
+  }
+  aside {
+    position: relative;
+    overflow: hidden;
+    border-right: 0;
+    color: #e6dcf8;
+    background:
+      radial-gradient(60mm 45mm at 0% 0%, rgba(138, 63, 252, 0.45), transparent 70%),
+      radial-gradient(70mm 60mm at 110% 62%, rgba(255, 79, 163, 0.26), transparent 70%),
+      radial-gradient(80mm 60mm at 0% 104%, rgba(61, 123, 255, 0.5), transparent 70%),
+      var(--night);
+  }
+  aside h2 {
+    color: #fff;
+  }
+  aside h2::before {
+    background: linear-gradient(135deg, #ffd08a, #ff4fa3);
+  }
+  aside h2::after {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.28), transparent);
+  }
+  aside .contact svg {
+    stroke: var(--hi);
+  }
+  aside .group h3 {
+    color: #ff9bcb;
+  }
+  aside .group p,
+  aside .plain li {
+    color: #d9cdf0;
+  }
+  aside .plain b {
+    color: #fff;
+  }
+  aside .plain i {
+    color: #ffd08a;
+  }
+  .sheet:first-child .folio span {
+    color: #b9aed6;
+  }
+  /* Le poste actuel est posé sur un halo rose ; les dates deviennent des pastilles. */
+  .jobs > .now {
+    margin: -2mm -3mm;
+    padding: 2mm 3mm;
+    border-radius: 3mm;
+    background: linear-gradient(90deg, #fdebf4, rgba(253, 235, 244, 0));
+  }
+  .jobs > .now::before {
+    left: -3mm;
+    top: 3.2mm;
+  }
+  .jobs > .now + li {
+    margin-top: calc(4mm + 2mm);
+  }
+  .when {
+    padding: 0.2mm 2.4mm;
+    border-radius: 99px;
+    background: #fdebf4;
+  }
+  .now .when {
+    background: var(--a2);
+    color: #fff;
+  }
+  /* Ordre de lecture du PDF : tous les blocs sont positionnés, ils se peignent donc dans l'ordre
+     du document (en-tête, colonne, parcours, projets, bandeau) et le texte s'extrait dans cet ordre. */
+  .cols,
+  aside section,
+  .main-col,
+  .main-col section,
+  .strip,
+  .page2,
+  .page2 section,
+  .end {
+    position: relative;
+  }
+  /* ---------- Bandeau final : un billet à détacher ----------
+     À gauche l'invitation et la semaine type, à droite un talon avec le QR code,
+     séparés par une ligne de perforation et deux encoches. */
+  .end {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border-radius: 5mm;
+  }
+  .pass {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 5.5mm;
+    padding: 3.4mm 6mm;
+    min-width: 0;
+  }
+  .end .photo {
+    width: 24mm;
+    height: 24mm;
+    padding: 0.9mm;
+  }
+  .end .sub {
+    margin-top: 0.8mm;
+    font-size: 8.8pt;
+    color: #e6dcf8;
+  }
+  .end .reach {
+    flex-direction: column;
+    gap: 0;
+    margin-top: 1.3mm;
+    font-size: 8.8pt;
+    line-height: 1.35;
+  }
+  /* La semaine type : le soir s'allume du lundi au vendredi, le week-end en entier. */
+  .when-free {
+    flex: none;
+    width: 34mm;
+    text-align: center;
+  }
+  .week {
+    display: flex;
+    justify-content: center;
+    gap: 1.1mm;
+  }
+  .day {
+    display: grid;
+    gap: 0.8mm;
+    justify-items: center;
+  }
+  .day i {
+    width: 3.4mm;
+    height: 4.6mm;
+    border-radius: 1mm;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .day i + i,
+  .day.off i {
+    background: linear-gradient(160deg, #ffd08a, #ff4fa3);
+    box-shadow: 0 0 2mm rgba(255, 79, 163, 0.6);
+  }
+  .day b {
+    font-size: 6.6pt;
+    font-weight: 700;
+    color: #cdbfe8;
+  }
+  .when-free p {
+    margin-top: 1.6mm;
+    font-size: 7.2pt;
+    line-height: 1.25;
+    color: #e6dcf8;
+  }
+  .tear {
+    position: relative;
+    flex: none;
+    width: 0;
+    margin: 3.5mm 0;
+    border-left: 0.45mm dashed rgba(255, 255, 255, 0.45);
+  }
+  .tear::before,
+  .tear::after {
+    content: '';
+    position: absolute;
+    left: -3.2mm;
+    width: 6.4mm;
+    height: 6.4mm;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .tear::before {
+    top: -6.7mm;
+  }
+  .tear::after {
+    bottom: -6.7mm;
+  }
+  .stub {
+    flex: none;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.6mm;
+    width: 40mm;
+    padding: 3mm 2mm;
+    text-align: center;
+    font-size: 6.4pt;
+    line-height: 1.2;
+    color: #e6dcf8;
+    overflow-wrap: anywhere;
+  }
+  .stub .code {
+    display: block;
+    width: 18.5mm;
+    height: 18.5mm;
+    margin-bottom: 0.8mm;
+  }
+  .stub svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .stub .url {
+    white-space: nowrap;
+  }
+  .stub b {
+    font-family: var(--name);
+    font-size: 7.8pt;
+    color: #fff;
+  }
+  /* ---------- Expérience : un parcours à stations ----------
+     Même langage que les projets de la page 2 : un trait pointillé, et à chaque poste
+     un astre qui porte l'année d'arrivée. Chaque poste a sa couleur ; l'actuel rayonne. */
+  .jobs {
+    padding-left: 8mm;
+  }
+  .jobs::before {
+    left: 1.5mm;
+    top: 4mm;
+    bottom: 0;
+    width: 0;
+    background: none;
+    border-left: 0.45mm dashed #c9b6ee;
+  }
+  .jobs > li::before {
+    content: none;
+  }
+  .yr {
+    position: absolute;
+    left: -11mm;
+    top: -1mm;
+    display: grid;
+    place-items: center;
+    width: 9.4mm;
+    height: 9.4mm;
+    border-radius: 50%;
+    border: 0.6mm solid var(--tint);
+    background:
+      radial-gradient(circle at 75% 15%, color-mix(in srgb, var(--tint) 85%, transparent), transparent 65%),
+      var(--night);
+    box-shadow: 0 0 0 1.1mm #fff;
+    color: #fff;
+    font-family: var(--ui);
+    font-size: 6.9pt;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+  .now .yr {
+    left: -8mm;
+    top: 1mm;
+    border-color: #fff;
+    background: linear-gradient(150deg, #ffb35c, #ff4fa3 55%, #8a3ffc);
+    box-shadow:
+      0 0 0 0.9mm #fff,
+      0 0 0 1.3mm var(--a2),
+      0 0 4mm 1.2mm rgba(255, 79, 163, 0.45);
+  }
+  .jobs > .now {
+    background: linear-gradient(90deg, rgba(253, 235, 244, 0), #fdebf4 12mm, rgba(253, 235, 244, 0));
+  }
+  .where {
+    color: var(--tint);
+  }
+  .jobs ul li::before {
+    background: var(--tint);
+  }
+  .when {
+    color: var(--tint);
+    background: color-mix(in srgb, var(--tint) 11%, #fff);
+  }
+  .jobs .tags span {
+    border-color: color-mix(in srgb, var(--tint) 32%, #fff);
+    background: color-mix(in srgb, var(--tint) 5%, #fff);
+    color: var(--tint);
+  }
+  /* ---------- Colonne sombre : icônes, tuiles et anneaux ---------- */
+  aside {
+    padding-top: 7.5mm;
+  }
+  aside section + section {
+    margin-top: 5.6mm;
+  }
+  aside h2 {
+    margin-bottom: 2.9mm;
+  }
+  aside .group + .group {
+    margin-top: 2.3mm;
+  }
+  aside .group p {
+    font-size: 8.6pt;
+  }
+  aside .school li {
+    font-size: 8.4pt;
+    line-height: 1.3;
+  }
+  aside .school li + li {
+    margin-top: 1.8mm;
+  }
+  /* Contact : chaque icône dans une tuile de verre. */
+  aside .contact li {
+    margin-bottom: 0.8mm;
+  }
+  aside .contact svg {
+    width: 5.2mm;
+    height: 5.2mm;
+    padding: 1mm;
+    border-radius: 1.6mm;
+    border: 0.25mm solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.09);
+    stroke: #fff;
+  }
+  /* Compétences : une icône et une couleur par famille, un filet lumineux à gauche. */
+  aside .group {
+    position: relative;
+    padding-left: 2.6mm;
+  }
+  aside .group::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.8mm;
+    bottom: 0.6mm;
+    width: 0.7mm;
+    border-radius: 1mm;
+    background: linear-gradient(var(--tint), transparent);
+  }
+  aside .group h3 {
+    display: flex;
+    align-items: center;
+    gap: 1.6mm;
+    color: var(--tint);
+  }
+  aside .group svg {
+    flex: none;
+    width: 3.6mm;
+    height: 3.6mm;
+    fill: none;
+    stroke: var(--tint);
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* Langues : trois tuiles côte à côte. */
+  .tongues {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5mm;
+  }
+  .tongues li {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.3mm;
+    padding: 1.8mm 0.6mm 1.6mm;
+    border-radius: 2.4mm;
+    border: 0.25mm solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.07);
+    text-align: center;
+  }
+  .tongues i {
+    font-family: var(--name);
+    font-style: normal;
+    font-weight: 800;
+    font-size: 9.5pt;
+    line-height: 1.1;
+    color: #ffd08a;
+  }
+  .tongues li:nth-child(2) i {
+    color: #ff9bcb;
+  }
+  .tongues li:nth-child(3) i {
+    color: #9cc0ff;
+  }
+  .tongues b {
+    font-size: 7.6pt;
+    color: #fff;
+  }
+  .tongues span {
+    font-size: 6.4pt;
+    line-height: 1.2;
+    color: #d9cdf0;
+  }
+  /* Formation : l'année dans un astre doré, comme les stations de l'expérience. */
+  .school li {
+    display: grid;
+    grid-template-columns: 9mm 1fr;
+    gap: 2.2mm;
+    align-items: start;
+  }
+  .school .grad {
+    display: grid;
+    place-items: center;
+    width: 9mm;
+    height: 9mm;
+    margin-top: 0.3mm;
+    border-radius: 50%;
+    border: 0.5mm solid #ffd08a;
+    background: rgba(255, 208, 138, 0.12);
+    color: #fff;
+    font-size: 6.7pt;
+    font-weight: 800;
+  }
+  /* Deux anneaux et leurs planètes au pied de la colonne : l'écho des orbites du portrait. */
+  .rings {
+    position: absolute;
+    left: -22mm;
+    bottom: -40mm;
+    width: 76mm;
+    height: 76mm;
+    border-radius: 50%;
+    border: 0.25mm dashed rgba(255, 255, 255, 0.22);
+    pointer-events: none;
+  }
+  .rings::before,
+  .rings::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+  }
+  .rings::before {
+    inset: -11mm;
+    border: 0.25mm solid rgba(255, 255, 255, 0.1);
+  }
+  .rings::after {
+    top: 1.1mm;
+    left: 23.8mm;
+    width: 2.4mm;
+    height: 2.4mm;
+    background: #ffd08a;
+    box-shadow: 0 0 3mm 0.6mm rgba(255, 208, 138, 0.6);
+  }
+  /* ---------- Profil : une carte d'accroche ----------
+     Un grand guillemet, les employeurs aux couleurs de leur station dans le parcours,
+     et la disponibilité à cheval sur le bord de la carte. */
+  .pitch {
+    position: relative;
+    margin-bottom: 3.6mm;
+    padding: 2.8mm 4mm 4.6mm 11mm;
+    border-radius: 3.5mm;
+    background: linear-gradient(120deg, #f4ecfe, #fdf0f6 70%, #fff6ea);
+  }
+  .pitch::before {
+    content: '“';
+    position: absolute;
+    left: 2.6mm;
+    top: -1.2mm;
+    font-family: var(--name);
+    font-size: 34pt;
+    font-weight: 800;
+    line-height: 1.2;
+    background: linear-gradient(160deg, #8a3ffc, #ff4fa3);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .pitch .profile {
+    color: var(--ink);
+    font-size: 9.3pt;
+    line-height: 1.45;
+  }
+  .pitch b {
+    margin: 0 -0.3mm;
+    padding: 0 0.7mm;
+    border-radius: 1.2mm;
+    background: color-mix(in srgb, var(--tint) 13%, #fff);
+    color: var(--tint);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pitch em {
+    font-style: normal;
+    font-weight: 700;
+  }
+  .pitch .avail {
+    position: absolute;
+    left: 11mm;
+    bottom: -3.2mm;
+    margin: 0;
+    background: var(--night);
+    color: #fff;
+    box-shadow: 0 0 0 0.8mm #fff;
+  }
+  .pitch .avail i {
+    box-shadow: 0 0 0 0.8mm rgba(25, 195, 125, 0.3);
+  }
+  /* ---------- En-tête : la pile technique en orbite ----------
+     Le nom passe en premier dans le document (ordre de lecture du PDF) ; la grille le replace à droite. */
+  .head .who {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .head .portrait {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .sat {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    padding: 0.5mm 2.6mm 0.6mm;
+    border-radius: 99px;
+    border: 0.35mm solid var(--c);
+    background: var(--night);
+    box-shadow: 0 0 3.5mm color-mix(in srgb, var(--c) 55%, transparent);
+    color: var(--c);
+    font-family: var(--name);
+    font-style: normal;
+    font-weight: 700;
+    font-size: 7.6pt;
+    line-height: 1.3;
+    white-space: nowrap;
+    transform: translate(-50%, -50%) rotate(var(--a)) translateX(calc(var(--d) / 2)) rotate(calc(var(--a) * -1));
+  }
+  /* Le prénom en rose clair, le nom en blanc. */
+  h1 span {
+    color: #ffb8d9;
+  }
+  /* Le QR code dans un viseur : quatre coins lumineux. */
+  .qr.tall {
+    border-color: transparent;
+    background:
+      linear-gradient(#ffd08a, #ffd08a) top left / 4mm 0.5mm,
+      linear-gradient(#ffd08a, #ffd08a) top left / 0.5mm 4mm,
+      linear-gradient(#ff9bcb, #ff9bcb) top right / 4mm 0.5mm,
+      linear-gradient(#ff9bcb, #ff9bcb) top right / 0.5mm 4mm,
+      linear-gradient(#9cc0ff, #9cc0ff) bottom left / 4mm 0.5mm,
+      linear-gradient(#9cc0ff, #9cc0ff) bottom left / 0.5mm 4mm,
+      linear-gradient(#dcc4ff, #dcc4ff) bottom right / 4mm 0.5mm,
+      linear-gradient(#dcc4ff, #dcc4ff) bottom right / 0.5mm 4mm,
+      rgba(255, 255, 255, 0.07);
+    background-repeat: no-repeat;
+    border-radius: 1.5mm;
+  }
+</style>

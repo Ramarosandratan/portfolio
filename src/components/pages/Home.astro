@@ -1,0 +1,574 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../ProjectCard.astro';
+import { site, href, asset, cvFile, type Lang } from '../../data/site';
+import { projects } from '../../data/projects';
+import { dict } from '../../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const [first, last] = site.name.split(' ');
+const skills = t.skills.groups.flatMap((g) => g.items);
+---
+
+<Base title={t.meta.home.title} description={t.meta.home.description} lang={lang} path="/">
+  <section class="hero wrap">
+    <p class="pill"><span></span>{t.home.availability}</p>
+    <h1 aria-label={site.name} data-name>
+      <span class="line hi" aria-hidden="true">{[...first].map((c, i) => <span class="ch" style={`--i:${i}`}>{c}</span>)}</span>
+      <span class="line" aria-hidden="true">{[...last].map((c, i) => <span class="ch" style={`--i:${i + first.length}`}>{c}</span>)}</span>
+    </h1>
+    <p class="role">
+      {t.home.role}
+      <span class="stack">{t.home.stack.join(' / ')}</span>
+    </p>
+    <p class="lede">{t.home.tagline}</p>
+    <p class="lede small">{t.home.paragraph}</p>
+    <div class="cta">
+      <a class="btn b1" href={href('/projects', lang)}>
+        {t.home.viewProjects}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+      </a>
+      <a class="btn b2" href={href('/contact', lang)}><span class="fill" aria-hidden="true"></span>{t.home.contactMe}</a>
+      <a class="btn b3" href={asset(cvFile(lang))} download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M12 4v10M8 10l4 4 4-4"></path><path d="M5 19h14"></path></svg>
+        <span class="lbl">{t.home.downloadCV}</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div>{[...skills, ...skills].map((s) => <span>{s}</span>)}</div>
+  </div>
+
+  <section class="section wrap">
+    <h2 class="h2">{t.projects.title}</h2>
+    <p class="lede gap">{t.projects.intro}</p>
+    <div class="cards">{projects.map((p) => <ProjectCard project={p} lang={lang} />)}</div>
+  </section>
+
+  <section class="section wrap">
+    <div class="work" data-work>
+      <span class="ring" aria-hidden="true"></span>
+      <div class="inside">
+        {/* Sceau tournant : la mission d'essai à prix fixe. */}
+        <svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
+          <defs><path id="seal-path" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"></path></defs>
+          <g class="spin">
+            <text><textPath href="#seal-path" textLength="286">{(t.work.seal + t.work.seal).toUpperCase()}</textPath></text>
+          </g>
+          <circle cx="60" cy="60" r="27"></circle>
+          <path class="tick" pathLength="1" d="M48 61l8.500 8.500L73 52"></path>
+        </svg>
+
+        <h2 class="h2">{t.work.title}</h2>
+        {/* Question dont le besoin change : une fonctionnalité, un module, une API, des corrections. */}
+        <p class="ask">
+          {t.work.ask[0]}
+          <span class="slot" data-slot aria-hidden="true">
+            {t.work.needs.map((x, i) => <span class={i === 0 ? 'on' : ''}>{x}</span>)}
+          </span>
+          <span class="sr">{t.work.needs.join(', ')}</span>
+          {t.work.ask[1]}
+        </p>
+        <p class="lede txt">{t.work.text}</p>
+
+        <ul class="facts">
+          <li class="fact">
+            <span class="bubble" aria-hidden="true"><i></i><i></i><i></i></span>
+            <strong>{t.work.points[0]}</strong>
+          </li>
+          <li class="fact">
+            <span class="week" aria-hidden="true">
+              {t.work.days.map((x, i) => (
+                <span class={i > 4 ? 'day end' : 'day'} style={`--i:${i}`}>
+                  <b>{x}</b>
+                  <i class="am" />
+                  <i class="pm" />
+                </span>
+              ))}
+            </span>
+            <strong>{t.work.points[1]}</strong>
+          </li>
+          <li class="fact">
+            <span class="clock" aria-hidden="true" data-dial>
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="46"></circle>
+                <path class="ticks" d="M50 8v7M92 50h-7M50 92v-7M8 50h7"></path>
+                <path class="h" d="M50 50V28"></path>
+                <path class="m" d="M50 50V17"></path>
+                <path class="s" d="M50 56V14"></path>
+                <circle class="pin" cx="50" cy="50" r="3"></circle>
+              </svg>
+              <b data-dial-time></b>
+            </span>
+            <strong>{t.work.points[2]}</strong>
+          </li>
+        </ul>
+
+        <a class="btn b1" href={href('/contact', lang)}>
+          {t.home.contactMe}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Section « Travailler avec moi ».
+    const work = document.querySelector<HTMLElement>('[data-work]');
+    if (work) {
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Le besoin change toutes les deux secondes ; la case s'ajuste à la largeur du mot.
+      const slot = work.querySelector<HTMLElement>('[data-slot]')!;
+      const words = [...slot.children] as HTMLElement[];
+      let i = 0;
+      const fit = () => (slot.style.width = words[i].offsetWidth + 'px');
+      const step = () => {
+        words[i].classList.remove('on');
+        words[i].classList.add('out');
+        const old = words[i];
+        setTimeout(() => old.classList.remove('out'), 600);
+        i = (i + 1) % words.length;
+        words[i].classList.add('on');
+        fit();
+      };
+      document.fonts.ready.then(fit);
+      addEventListener('resize', fit);
+      fit();
+      if (!still) setInterval(step, 2200);
+
+      // Horloge : l'heure qu'il est à Antananarivo.
+      const dial = work.querySelector<HTMLElement>('[data-dial]')!;
+      const label = work.querySelector<HTMLElement>('[data-dial-time]')!;
+      const fmt = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Indian/Antananarivo', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+      const tick = () => {
+        const [h, m, sec] = fmt.format(new Date()).split(':').map(Number);
+        dial.style.setProperty('--h', ((h % 12) + m / 60) * 30 + 'deg');
+        dial.style.setProperty('--m', (m + sec / 60) * 6 + 'deg');
+        dial.style.setProperty('--s', sec * 6 + 'deg');
+        label.textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+      };
+      tick();
+      setInterval(tick, 1000);
+
+      // La lueur suit le pointeur ; la semaine s'allume quand la section arrive à l'écran.
+      work.addEventListener('pointermove', (e) => {
+        const r = work.getBoundingClientRect();
+        work.style.setProperty('--gx', e.clientX - r.left + 'px');
+        work.style.setProperty('--gy', e.clientY - r.top + 'px');
+      });
+      work.classList.add('ready');
+      const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (work.classList.add('seen'), io.disconnect())), { threshold: 0.3 });
+      io.observe(work);
+    }
+  </script>
+
+  <script>
+    // Chaque lettre du nom s'épaissit et s'illumine quand le pointeur s'en approche.
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const letters = [...document.querySelectorAll<HTMLElement>('[data-name] .ch')];
+    if (letters.length && !calm) {
+      let box = letters.map((l) => l.getBoundingClientRect());
+      const measure = () => (box = letters.map((l) => l.getBoundingClientRect()));
+      addEventListener('resize', measure);
+      addEventListener('scroll', measure, { passive: true });
+      document.fonts.ready.then(measure);
+      let raf = 0;
+      addEventListener('pointermove', (e) => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          letters.forEach((l, i) => {
+            const r = box[i];
+            const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+            l.style.setProperty('--k', Math.max(0, 1 - d / 260) ** 1.6 + '');
+          });
+        });
+      });
+      document.addEventListener('pointerleave', () => letters.forEach((l) => l.style.setProperty('--k', '0')));
+    }
+  </script>
+</Base>
+
+<style>
+  .hero {
+    padding-block: clamp(2rem, 7vh, 5rem) clamp(2.5rem, 6vh, 4rem);
+  }
+  h1 {
+    margin-top: 1.6rem;
+    font-family: var(--name);
+    font-size: clamp(2.3rem, 9.6vw, 9.5rem);
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+  }
+  .line {
+    display: block;
+    white-space: nowrap;
+  }
+  .hi {
+    color: var(--hi);
+  }
+  .ch {
+    display: inline-block;
+    font-variation-settings: 'wght' calc(400 + 400 * var(--k, 0));
+    text-shadow: 0 0 calc(2.2rem * var(--k, 0)) color-mix(in srgb, var(--a1) 90%, transparent);
+    color: color-mix(in srgb, #fff calc(100% * var(--k, 0)), currentColor);
+    animation: arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 35ms) backwards;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: 0 0.5em;
+      filter: blur(12px);
+    }
+  }
+  .role {
+    margin-top: 1.6rem;
+    font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .stack {
+    margin-left: 0.5rem;
+    color: var(--hi);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* Très petit écran : la liste des langages passe à la ligne. */
+  @media (max-width: 23rem) {
+    .stack {
+      display: block;
+      margin-left: 0;
+      white-space: normal;
+    }
+  }
+  .lede {
+    margin-top: 0.8rem;
+  }
+  .lede.small {
+    font-size: 1rem;
+    max-width: 68ch;
+  }
+  .gap {
+    margin-block: 0.8rem 2rem;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.1rem 1.25rem;
+    align-items: center;
+    margin-top: 2.2rem;
+  }
+  .marquee {
+    overflow: hidden;
+    border-block: 1px solid var(--edge);
+    padding-block: 1rem;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .marquee div {
+    display: flex;
+    gap: 2.75rem;
+    width: max-content;
+    animation: slide 60s linear infinite;
+  }
+  .marquee span {
+    font-family: var(--name);
+    font-weight: 600;
+    font-size: 1.15rem;
+    opacity: 0.75;
+    white-space: nowrap;
+  }
+  @keyframes slide {
+    to {
+      translate: -50% 0;
+    }
+  }
+  /* ---------- Travailler avec moi ---------- */
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .work {
+    position: relative;
+    padding: 2px;
+    border-radius: 2.25rem;
+    overflow: hidden;
+  }
+  /* Liseré de lumière qui tourne autour du panneau. */
+  .work .ring {
+    position: absolute;
+    inset: -60%;
+    background: conic-gradient(from var(--turn), transparent 0 55%, var(--a3), var(--hi), var(--a2), transparent 95%);
+    animation: turn 7s linear infinite;
+  }
+  .inside {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 4.5vw, 3.5rem);
+    border-radius: calc(2.25rem - 2px);
+    background:
+      radial-gradient(26rem circle at var(--gx, 80%) var(--gy, 0%), color-mix(in srgb, var(--a1) 40%, transparent), transparent 70%),
+      color-mix(in srgb, var(--bg) 90%, #fff 4%);
+  }
+  .inside > * {
+    min-width: 0;
+  }
+  /* Sceau. */
+  .seal {
+    position: absolute;
+    right: clamp(1rem, 3vw, 2.5rem);
+    top: clamp(1rem, 3vw, 2.5rem);
+    width: clamp(5.5rem, 13vw, 9.5rem);
+    rotate: 12deg;
+    filter: drop-shadow(0 0 1rem color-mix(in srgb, var(--a2) 70%, transparent));
+  }
+  .seal .spin {
+    transform-origin: 60px 60px;
+    animation: seal 16s linear infinite;
+  }
+  @keyframes seal {
+    to {
+      rotate: 360deg;
+    }
+  }
+  .seal text {
+    fill: var(--hi);
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+  .seal circle {
+    fill: var(--a2);
+  }
+  .seal .tick {
+    fill: none;
+    stroke: #0a0514;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+  }
+  .ready .seal .tick {
+    stroke-dashoffset: 1;
+  }
+  .seen .seal .tick {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.6s 0.5s;
+  }
+  .work .h2 {
+    padding-right: clamp(6rem, 15vw, 11rem);
+    color: var(--hi);
+    font-size: clamp(1rem, 1.6vw, 1.2rem);
+    letter-spacing: 0;
+  }
+  /* Grande question, dont un mot change. */
+  .ask {
+    margin-top: -0.75rem;
+    padding-right: clamp(0rem, 12vw, 10rem);
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: clamp(1.9rem, 5.4vw, 4rem);
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+  }
+  .slot {
+    position: relative;
+    display: inline-block;
+    margin-inline: 0.22em;
+    max-width: 100%;
+    height: 1.08em;
+    vertical-align: bottom;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .slot span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    translate: 0 110%;
+    background: linear-gradient(90deg, var(--a2), var(--hi), var(--a3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-right: 0.06em;
+  }
+  .slot .on {
+    translate: 0 0;
+    transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.2);
+  }
+  .slot .out {
+    translate: 0 -110%;
+    transition: translate 0.5s cubic-bezier(0.6, 0, 0.8, 0.2);
+  }
+  .txt {
+    max-width: 62ch;
+  }
+  /* Trois repères. */
+  .facts {
+    display: grid;
+    gap: 0.9rem;
+    width: 100%;
+  }
+  @media (min-width: 46rem) {
+    .facts {
+      grid-template-columns: 0.8fr 1.5fr 0.9fr;
+    }
+  }
+  .fact {
+    display: grid;
+    align-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+    min-height: 9.5rem;
+    padding: 1.2rem;
+    border-radius: 1.4rem;
+    border: 1px solid var(--edge);
+    background: rgba(255, 255, 255, 0.045);
+    transition:
+      border-color 0.3s,
+      translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.6);
+  }
+  .fact:hover {
+    border-color: color-mix(in srgb, var(--hi) 60%, transparent);
+    translate: 0 -0.3rem;
+  }
+  .fact strong {
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  /* Bulle de dialogue, avec ses trois points qui s'écrivent. */
+  .bubble {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 0.4rem;
+    height: 3rem;
+    padding: 0 1.1rem;
+    border-radius: 1.5rem 1.5rem 1.5rem 0.35rem;
+    background: linear-gradient(120deg, var(--a1), var(--a2));
+  }
+  .bubble i {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: #fff;
+    animation: type 1.4s ease-in-out infinite;
+  }
+  .bubble i:nth-child(2) {
+    animation-delay: 0.18s;
+  }
+  .bubble i:nth-child(3) {
+    animation-delay: 0.36s;
+  }
+  @keyframes type {
+    30% {
+      translate: 0 -0.4rem;
+      opacity: 0.6;
+    }
+    60% {
+      translate: 0 0;
+    }
+  }
+  /* Semaine : les soirs et le week-end s'allument. */
+  .week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.35rem;
+  }
+  .day {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: stretch;
+    text-align: center;
+  }
+  .day b {
+    font-size: 0.78rem;
+    color: var(--soft);
+  }
+  .day i {
+    height: 1.5rem;
+    border-radius: 0.4rem;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .day .pm {
+    height: 1rem;
+  }
+  .day .pm,
+  .end .am {
+    background: linear-gradient(160deg, var(--hi), var(--a2));
+    box-shadow: 0 0 0.9rem color-mix(in srgb, var(--a2) 60%, transparent);
+  }
+  .ready .day .pm,
+  .ready .end .am {
+    opacity: 0.15;
+    scale: 0.6;
+  }
+  .seen .day .pm,
+  .seen .end .am {
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity 0.4s calc(0.3s + var(--i) * 0.09s),
+      scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.8) calc(0.3s + var(--i) * 0.09s);
+  }
+  /* Horloge : l'heure d'Antananarivo. */
+  .clock {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .clock svg {
+    width: 3.6rem;
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+  }
+  .clock circle {
+    stroke: var(--hi);
+    stroke-width: 3;
+    fill: rgba(255, 255, 255, 0.05);
+  }
+  .clock .ticks {
+    stroke-width: 3;
+    opacity: 0.6;
+  }
+  .clock .h,
+  .clock .m,
+  .clock .s {
+    transform-origin: 50px 50px;
+  }
+  .clock .h {
+    stroke-width: 6;
+    rotate: var(--h, 300deg);
+  }
+  .clock .m {
+    stroke-width: 4;
+    rotate: var(--m, 60deg);
+  }
+  .clock .s {
+    stroke: var(--a2);
+    stroke-width: 2;
+    rotate: var(--s, 0deg);
+  }
+  .clock .pin {
+    fill: var(--a2);
+    stroke: none;
+  }
+  .clock b {
+    font-family: var(--name);
+    font-size: 1.7rem;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

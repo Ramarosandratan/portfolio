@@ -1,0 +1,598 @@
+---
+import Base from '../../layouts/Base.astro';
+import LinkTiles from '../LinkTiles.astro';
+import { site, type Lang } from '../../data/site';
+import { dict } from '../../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const c = t.contact;
+// Identifiants EmailJS : fournis au moment du build (voir .env.example). Sans eux, le formulaire renvoie vers l'e-mail.
+const emailjs = {
+  service: import.meta.env.PUBLIC_EMAILJS_SERVICE_ID ?? '',
+  template: import.meta.env.PUBLIC_EMAILJS_TEMPLATE_ID ?? '',
+  key: import.meta.env.PUBLIC_EMAILJS_PUBLIC_KEY ?? '',
+};
+---
+
+<Base title={t.meta.contact.title} description={t.meta.contact.description} lang={lang} path="/contact" plainFoot>
+  <section class="section wrap">
+    <p class="pill"><span></span>{t.home.availability}</p>
+    <h1 class="title">{c.title}</h1>
+    <p class="lede intro">{c.intro}</p>
+
+    <div class="cols">
+      <!-- Formulaire : une lettre à compléter plutôt qu'une pile de champs. -->
+      <div class="letter">
+        <span class="ring" aria-hidden="true"></span>
+        <form
+          class="paper"
+          data-form
+          data-service={emailjs.service}
+          data-template={emailjs.template}
+          data-key={emailjs.key}
+          data-to={site.email}
+          data-sending={c.sending}
+          data-error={c.sendError}
+          data-unavailable={c.unavailable}
+        >
+          <div class="write" data-write>
+            <p class="say">
+              {c.s1}
+              <input class="blank" name="from_name" type="text" autocomplete="name" required maxlength="120" placeholder={c.namePh} aria-label={c.name} />{c.s2}
+              <input class="blank" name="subject" type="text" maxlength="160" placeholder={c.subjectPh} aria-label={c.subject} data-subject />{c.s3}
+              <input class="blank" name="from_email" type="email" autocomplete="email" required maxlength="160" placeholder={c.emailPh} aria-label={c.emailField} />{c.s4}
+            </p>
+
+            <div class="topics">
+              <span>{c.topicsLabel}</span>
+              {c.topics.map((topic) => <button type="button" data-topic={topic}>{topic}</button>)}
+            </div>
+
+            <label class="msg">
+              <span>{c.message}</span>
+              <textarea name="message" rows="5" required maxlength="4000" placeholder={c.messagePh} data-msg></textarea>
+              <small aria-hidden="true"><b data-count>0</b> / 4000</small>
+            </label>
+
+            <!-- Piège à robots : champ invisible, laissé vide par un humain. -->
+            <input class="trap" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+            <div class="end">
+              <button class="btn b1 send" type="submit">
+                <span data-label>{c.send}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-6.5 18-3.200-7.300z M21 3 11.300 13.700"></path></svg>
+              </button>
+              <p class="status" role="status" aria-live="polite" data-status></p>
+            </div>
+          </div>
+
+          <!-- Après l'envoi : un avion de papier traverse la carte. -->
+          <div class="done" data-done hidden>
+            <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-6.5 18-3.200-7.300z M21 3 11.300 13.700"></path></svg>
+            <p class="done-text" tabindex="-1" data-done-text>{c.sent}</p>
+            <button class="btn b2" type="button" data-again><span class="fill" aria-hidden="true"></span>{c.again}</button>
+          </div>
+        </form>
+      </div>
+
+      <aside class="side">
+        <!-- Double horloge : l'heure du visiteur et celle d'Antananarivo, sur une même journée. -->
+        <div
+          class="glass clock"
+          data-clocks
+          data-lang={lang}
+          data-same={c.diffSame}
+          data-ahead={c.diffAhead}
+          data-behind={c.diffBehind}
+        >
+          <h2>{c.timeTitle}</h2>
+          <div class="day" aria-hidden="true">
+            <span class="mark you" data-mark="here"></span>
+            <span class="mark me" data-mark="there"></span>
+          </div>
+          <dl>
+            <div>
+              <dt><span class="key you"></span>{c.here}</dt>
+              <dd data-time="here">--:--</dd>
+            </div>
+            <div>
+              <dt><span class="key me"></span>{c.there}</dt>
+              <dd data-time="there">--:--</dd>
+            </div>
+          </dl>
+          <p class="diff" data-diff></p>
+        </div>
+
+        <div>
+          <h2 class="or">{c.channelsTitle}</h2>
+          <LinkTiles lang={lang} />
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script>
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ---------- Double horloge ----------
+    const clocks = document.querySelector<HTMLElement>('[data-clocks]');
+    if (clocks) {
+      const d = clocks.dataset;
+      const zone = 'Indian/Antananarivo';
+      const fmt = (tz?: string) => new Intl.DateTimeFormat(d.lang, { hour: '2-digit', minute: '2-digit', timeZone: tz });
+      const wall = (now: Date, tz?: string) => new Date(now.toLocaleString('en-US', { timeZone: tz }));
+      const set = (key: string, date: Date, text: string) => {
+        clocks.querySelector<HTMLElement>(`[data-time="${key}"]`)!.textContent = text;
+        const part = (date.getHours() * 60 + date.getMinutes()) / 1440;
+        clocks.querySelector<HTMLElement>(`[data-mark="${key}"]`)!.style.left = part * 100 + '%';
+      };
+      const tick = () => {
+        const now = new Date();
+        const here = wall(now);
+        const there = wall(now, zone);
+        set('here', here, fmt().format(now));
+        set('there', there, fmt(zone).format(now));
+        const hours = Math.round(((there.getTime() - here.getTime()) / 36e5) * 2) / 2;
+        const n = String(Math.abs(hours)).replace('.', d.lang === 'fr' ? ',' : '.');
+        clocks.querySelector<HTMLElement>('[data-diff]')!.textContent =
+          hours === 0 ? d.same! : (hours > 0 ? d.ahead! : d.behind!).replace('{n}', n);
+      };
+      tick();
+      setInterval(tick, 20000);
+    }
+
+    // ---------- Formulaire ----------
+    const form = document.querySelector<HTMLFormElement>('[data-form]');
+    if (form) {
+      const status = form.querySelector<HTMLElement>('[data-status]')!;
+      const label = form.querySelector<HTMLElement>('[data-label]')!;
+      const button = form.querySelector<HTMLButtonElement>('.send')!;
+      const write = form.querySelector<HTMLElement>('[data-write]')!;
+      const done = form.querySelector<HTMLElement>('[data-done]')!;
+      const subject = form.querySelector<HTMLInputElement>('[data-subject]')!;
+      const msg = form.querySelector<HTMLTextAreaElement>('[data-msg]')!;
+      const count = form.querySelector<HTMLElement>('[data-count]')!;
+      const d = form.dataset;
+      const idle = label.textContent ?? '';
+
+      // Les blancs de la phrase s'élargissent avec ce qu'on y écrit.
+      const blanks = [...form.querySelectorAll<HTMLInputElement>('.blank')];
+      const fit = (i: HTMLInputElement) => (i.style.width = Math.max(i.value.length, i.placeholder.length) * 0.64 + 0.9 + 'em');
+      blanks.forEach((i) => {
+        fit(i);
+        i.addEventListener('input', () => fit(i));
+      });
+      // Un sujet fréquent se glisse dans la phrase d'un clic.
+      form.querySelectorAll<HTMLButtonElement>('[data-topic]').forEach((b) =>
+        b.addEventListener('click', () => {
+          subject.value = b.dataset.topic!;
+          fit(subject);
+          subject.classList.remove('pop');
+          void subject.offsetWidth;
+          subject.classList.add('pop');
+          msg.focus();
+        }),
+      );
+      msg.addEventListener('input', () => (count.textContent = String(msg.value.length)));
+
+      const say = (text: string) => {
+        status.textContent = text + ' ';
+        const a = document.createElement('a');
+        a.href = `mailto:${d.to}`;
+        a.textContent = d.to ?? '';
+        a.className = 'inline';
+        status.append(a, '.');
+      };
+      form.querySelector('[data-again]')!.addEventListener('click', () => {
+        done.hidden = true;
+        write.hidden = false;
+        blanks[0].focus();
+      });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+        if (data.website) return; // robot
+        if (!d.service || !d.template || !d.key) return say(d.unavailable!);
+        button.disabled = true;
+        form.classList.add('busy');
+        label.textContent = d.sending!;
+        try {
+          // Seul appel vers un service tiers du site, et seulement à l'envoi.
+          const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id: d.service,
+              template_id: d.template,
+              user_id: d.key,
+              template_params: {
+                to_email: d.to,
+                from_name: data.from_name,
+                from_email: data.from_email,
+                reply_to: data.from_email,
+                subject: data.subject || '(sans sujet)',
+                message: data.message,
+              },
+            }),
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          form.reset();
+          blanks.forEach(fit);
+          count.textContent = '0';
+          status.textContent = '';
+          write.hidden = true;
+          done.hidden = false;
+          form.querySelector<HTMLElement>('[data-done-text]')!.focus({ preventScroll: calm });
+        } catch {
+          say(d.error!);
+        } finally {
+          button.disabled = false;
+          form.classList.remove('busy');
+          label.textContent = idle;
+        }
+      });
+    }
+  </script>
+</Base>
+
+<style>
+  .title {
+    margin-top: 1.4rem;
+  }
+  .intro {
+    margin-top: 1rem;
+  }
+  .cols {
+    display: grid;
+    gap: 2rem;
+    margin-top: 2.5rem;
+  }
+  @media (min-width: 64rem) {
+    .cols {
+      grid-template-columns: 1.5fr 1fr;
+      align-items: start;
+    }
+  }
+
+  /* Les colonnes peuvent rétrécir sous la largeur de leur contenu (très petits écrans). */
+  .cols > *,
+  .side > *,
+  .write > * {
+    min-width: 0;
+  }
+  /* ---------- La lettre ---------- */
+  .letter {
+    position: relative;
+    border-radius: 2rem;
+  }
+  .ring {
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--turn), transparent 0 50%, var(--a3), var(--hi), var(--a2), transparent 95%);
+    animation: turn 6s linear infinite;
+    opacity: 0.55;
+    transition: opacity 0.4s;
+  }
+  .letter:focus-within .ring {
+    opacity: 1;
+  }
+  .paper {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.4rem, 4vw, 3rem);
+    border-radius: inherit;
+    background:
+      radial-gradient(30rem circle at 100% 0%, color-mix(in srgb, var(--a1) 38%, transparent), transparent 65%),
+      linear-gradient(160deg, color-mix(in srgb, var(--bg) 78%, #fff 7%), var(--bg));
+  }
+  .write {
+    display: grid;
+    gap: 1.75rem;
+  }
+  .say {
+    font-family: var(--name);
+    font-weight: 600;
+    font-size: clamp(1.3rem, 2.9vw, 2.1rem);
+    line-height: 1.75;
+    letter-spacing: -0.02em;
+  }
+  /* Un blanc à compléter : un trait de lumière sous le texte, qui s'allume quand on écrit. */
+  .blank {
+    display: inline-block;
+    max-width: 100%;
+    min-width: 6ch;
+    margin-inline: 0.15em;
+    padding: 0 0.25em;
+    font: inherit;
+    font-weight: 700;
+    color: var(--hi);
+    background: linear-gradient(90deg, var(--a2), var(--hi), var(--a3)) 0 100% / 100% 2px no-repeat;
+    border: 0;
+    border-radius: 0.4rem 0.4rem 0 0;
+    transition: background-size 0.3s, background-color 0.3s, box-shadow 0.3s;
+  }
+  /* Téléphone : chaque blanc prend sa ligne entière, plus facile à toucher. */
+  @media (max-width: 30rem) {
+    .blank {
+      display: block;
+      width: 100% !important;
+      margin: 0.15em 0 0.35em;
+    }
+  }
+  .blank::placeholder {
+    color: color-mix(in srgb, var(--ink) 38%, transparent);
+    font-weight: 500;
+  }
+  .blank:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+  .blank:focus {
+    outline: none;
+    background-color: rgba(255, 255, 255, 0.08);
+    background-size: 100% 4px;
+    box-shadow: 0 1.2rem 1.6rem -1.2rem var(--a2);
+  }
+  .blank.pop {
+    animation: pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.6);
+  }
+  @keyframes pop {
+    from {
+      scale: 0.85;
+      background-color: color-mix(in srgb, var(--hi) 40%, transparent);
+    }
+  }
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: -0.6rem;
+    font-size: 0.9rem;
+    color: var(--soft);
+  }
+  .topics button {
+    padding: 0.4rem 0.9rem;
+    border-radius: 99px;
+    border: 1px solid var(--edge);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.3s, color 0.3s, translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.8), box-shadow 0.3s;
+  }
+  .topics button:hover {
+    border-color: var(--hi);
+    color: var(--hi);
+    translate: 0 -0.2rem;
+    box-shadow: 0 0 1.2rem color-mix(in srgb, var(--a1) 70%, transparent);
+  }
+  .msg {
+    position: relative;
+    display: grid;
+    gap: 0.5rem;
+    font-weight: 600;
+  }
+  textarea {
+    width: 100%;
+    min-height: 9rem;
+    padding: 1rem 1.1rem 2rem;
+    border-radius: 1.1rem;
+    border: 1px solid var(--edge);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 400;
+    line-height: 1.5;
+    resize: vertical;
+    transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+  }
+  textarea::placeholder {
+    color: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--hi);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--a1) 45%, transparent), 0 0 2.5rem color-mix(in srgb, var(--a1) 35%, transparent);
+  }
+  .msg small {
+    position: absolute;
+    right: 1rem;
+    bottom: 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--soft);
+    pointer-events: none;
+  }
+  .trap {
+    position: absolute;
+    left: -200vw;
+    width: 1px;
+  }
+  .end {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+  .send svg {
+    transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.6), rotate 0.4s;
+  }
+  .send:hover svg {
+    translate: 0.3rem -0.3rem;
+    rotate: 8deg;
+  }
+  .send:disabled {
+    cursor: progress;
+  }
+  .busy .send svg {
+    animation: takeoff 0.9s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  @keyframes takeoff {
+    60% {
+      translate: 1.6rem -1.6rem;
+      opacity: 0;
+    }
+    61% {
+      translate: -1.6rem 1.6rem;
+      opacity: 0;
+    }
+  }
+  .status:empty {
+    display: none;
+  }
+  .status {
+    padding: 0.8rem 1rem;
+    border-radius: 0.8rem;
+    border: 1px solid #ff8fb4;
+    overflow-wrap: anywhere;
+  }
+  .done {
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+    min-height: 22rem;
+    align-content: center;
+    text-align: center;
+  }
+  .done[hidden],
+  .write[hidden] {
+    display: none;
+  }
+  .plane {
+    width: 5rem;
+    height: 5rem;
+    fill: none;
+    stroke: var(--hi);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 1.2rem var(--a2));
+    animation: flight 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  @keyframes flight {
+    0% {
+      translate: -60vw 12rem;
+      rotate: 25deg;
+      opacity: 0;
+    }
+    60% {
+      translate: 1rem -0.6rem;
+      rotate: -6deg;
+      opacity: 1;
+    }
+  }
+  .done-text {
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    letter-spacing: -0.02em;
+    max-width: 22ch;
+    outline: none;
+  }
+
+  /* ---------- Colonne de droite ---------- */
+  .side {
+    display: grid;
+    gap: 2rem;
+  }
+  h2 {
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+    color: var(--hi);
+  }
+  .clock {
+    padding: clamp(1.25rem, 3vw, 1.8rem);
+  }
+  /* Une journée de 24 heures : nuit, aube, jour, crépuscule, nuit. */
+  .day {
+    position: relative;
+    height: 0.9rem;
+    margin-block: 2.2rem 1.4rem;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #120a2e 0%, #2b1a6b 20%, #ff8ac4 27%, #ffd98a 38%, #fff3c4 50%, #ffd98a 62%, #ff8ac4 73%, #2b1a6b 80%, #120a2e 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  }
+  .mark {
+    position: absolute;
+    top: 50%;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.75rem;
+    border-radius: 50%;
+    border: 3px solid var(--bg);
+    transition: left 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .mark::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    animation: ping 2.4s ease-out infinite;
+  }
+  @keyframes ping {
+    to {
+      scale: 2.4;
+      opacity: 0;
+    }
+  }
+  .you {
+    background: #fff;
+    color: #fff;
+  }
+  .me {
+    background: var(--a2);
+    color: var(--a2);
+    z-index: 1;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    color: var(--soft);
+  }
+  .key {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+  }
+  dd {
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: clamp(1.8rem, 4vw, 2.4rem);
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .diff {
+    margin-top: 1rem;
+    color: var(--soft);
+    font-size: 0.95rem;
+  }
+  .or {
+    margin-bottom: -0.25rem;
+  }
+  /* Dans cette colonne étroite, les tuiles restent une ou deux par ligne. */
+  .side :global(.tiles) {
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 34rem) and (max-width: 63.99rem) {
+    .side :global(.tiles) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

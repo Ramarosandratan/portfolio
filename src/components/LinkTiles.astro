@@ -1,0 +1,229 @@
+---
+import { site, asset, cvFile, type Lang } from '../data/site';
+import { dict } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+// Tuiles de liens (pied de page, page Contact) : chacune a sa couleur, qui l'inonde au survol.
+const tiles = [
+  {
+    label: 'LinkedIn',
+    sub: 'linkedin.com',
+    to: site.linkedin,
+    color: '#6cb4ff',
+    box: '0 0 24 24',
+    solid: false,
+    download: undefined,
+    icon: 'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M8 10.5V17 M8 7v.01 M12 17v-6.5 M12 13.5a2.5 2.5 0 0 1 5 0V17',
+  },
+  {
+    label: 'GitHub',
+    sub: '@Ramarosandratan',
+    to: site.github,
+    color: '#f1ecff',
+    box: '0 0 16 16',
+    solid: true,
+    download: undefined,
+    icon: 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z',
+  },
+  {
+    label: 'WhatsApp',
+    sub: '+261 34 15 924 73',
+    to: site.whatsapp,
+    color: '#4dffa9',
+    box: '0 0 24 24',
+    solid: false,
+    download: undefined,
+    icon: 'M3.5 20.5l1.4-4.6a8.5 8.5 0 1 1 3.3 3.2z M9.4 8.2c-.3 3.200 3.300 6.700 6.500 6.400l.9-1.700-2.100-1.100-.9.900c-1.100-.500-1.900-1.300-2.400-2.400l.9-.9-1.100-2.100z',
+  },
+  {
+    label: t.home.downloadCV,
+    sub: 'Curriculum vitæ',
+    to: asset(cvFile(lang)),
+    color: '#ff9bcb',
+    box: '0 0 24 24',
+    solid: false,
+    download: true,
+    icon: 'M6 3h8l5 5v13H6z M14 3v5h5 M9 13h6 M9 17h4',
+  },
+];
+---
+
+<ul class="tiles">
+  {
+    tiles.map((l) => (
+      <li>
+        <a class="tile" href={l.to} rel="noopener" download={l.download} style={`--c:${l.color}`}>
+          <span class="flood" aria-hidden="true" />
+          <span class="badge" aria-hidden="true">
+            <svg viewBox={l.box} class={l.solid ? 'solid' : 'line'}>
+              <path d={l.icon} />
+            </svg>
+          </span>
+          <span class="txt">
+            <strong>{l.label}</strong>
+            <small>{l.sub}</small>
+          </span>
+          <svg class="ico go" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={l.download ? 'M12 4v10M8 10l4 4 4-4M5 19h14' : 'M7 17 17 7M9 7h8v8'} />
+          </svg>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  /* Tuiles de liens : chacune porte sa couleur. Au survol, la couleur jaillit de l'endroit où
+     entre le pointeur et inonde la tuile, qui s'incline ; l'icône bascule et la flèche s'envole. */
+  .tiles {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.25rem;
+    perspective: 1200px;
+  }
+  /* Jamais de tuile orpheline : une, deux ou quatre par ligne. */
+  @media (min-width: 34rem) {
+    .tiles {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 74rem) {
+    .tiles {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .tiles li {
+    min-width: 0;
+  }
+  .tile {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.9rem;
+    height: 100%;
+    padding: 1rem 1.1rem;
+    border-radius: 1.4rem;
+    border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--c) 10%, transparent), rgba(255, 255, 255, 0.03));
+    backdrop-filter: blur(14px);
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.35s, box-shadow 0.35s, border-color 0.35s;
+  }
+  .flood {
+    position: absolute;
+    z-index: -1;
+    left: var(--cx, 50%);
+    top: var(--cy, 50%);
+    width: 2rem;
+    height: 2rem;
+    margin: -1rem;
+    border-radius: 50%;
+    background: var(--c);
+    scale: 0;
+    transition: scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tile:hover,
+  .tile:focus-visible {
+    transition-duration: 0.12s, 0.35s, 0.35s, 0.35s;
+    color: #0a0514;
+    border-color: transparent;
+    box-shadow: 0 1.4rem 3rem -1.2rem var(--c), 0 0 2.2rem -0.6rem var(--c);
+  }
+  .tile:hover .flood,
+  .tile:focus-visible .flood {
+    scale: 30;
+  }
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent);
+    transition: background 0.35s, color 0.35s, rotate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.6), scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.6), border-radius 0.5s;
+  }
+  .badge svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .badge .line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .badge .solid {
+    fill: currentColor;
+  }
+  .tile:hover .badge,
+  .tile:focus-visible .badge {
+    background: #0a0514;
+    color: var(--c);
+    box-shadow: none;
+    border-radius: 50%;
+    rotate: -12deg;
+    scale: 1.12;
+  }
+  .txt {
+    display: grid;
+    min-width: 0;
+  }
+  .txt strong {
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .txt small {
+    font-size: 0.82rem;
+    opacity: 0.7;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .go {
+    width: 1.2rem;
+    height: 1.2rem;
+    opacity: 0.6;
+    transition: opacity 0.3s;
+  }
+  .tile:hover .go,
+  .tile:focus-visible .go {
+    opacity: 1;
+    animation: fly 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .tile[download]:hover .go {
+    animation-name: drop;
+  }
+  @keyframes fly {
+    45% {
+      translate: 0.9rem -0.9rem;
+      opacity: 0;
+    }
+    46% {
+      translate: -0.9rem 0.9rem;
+      opacity: 0;
+    }
+  }
+  @keyframes drop {
+    45% {
+      translate: 0 0.9rem;
+      opacity: 0;
+    }
+    46% {
+      translate: 0 -0.9rem;
+      opacity: 0;
+    }
+  }
+</style>

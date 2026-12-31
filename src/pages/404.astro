@@ -1,0 +1,299 @@
+---
+// Page 404 : servie pour toute adresse inconnue, en français comme en anglais.
+// Sans JavaScript, les deux langues sont affichées ; avec, seule celle de l'adresse demandée reste.
+import Base from '../layouts/Base.astro';
+import { href } from '../data/site';
+import { fr } from '../i18n/fr';
+import { en } from '../i18n/en';
+
+const langs = [
+  { code: 'fr', t: fr },
+  { code: 'en', t: en },
+] as const;
+---
+
+<Base title={fr.meta.notFound.title} description={fr.meta.notFound.description} lang="fr" path="/" noindex plainFoot>
+  <section class="section wrap lost" data-title-en={en.meta.notFound.title}>
+    {/* Les chiffres sont faits d'étoiles : elles fuient le pointeur puis reprennent leur place. */}
+    <div class="field" data-field>
+      <p class="big" aria-hidden="true">404</p>
+      <canvas aria-hidden="true"></canvas>
+    </div>
+
+    {
+      langs.map(({ code, t }) => (
+        <div class="say" lang={code} data-lang={code}>
+          {code === 'fr' ? <h1 class="title">{t.notFound.title}</h1> : <p class="title">{t.notFound.title}</p>}
+          <p class="lede">{t.notFound.text}</p>
+          <p class="asked" hidden data-asked>
+            {t.notFound.asked} <code data-path />
+          </p>
+          <p class="hint" data-hint hidden>
+            {t.notFound.hint}
+          </p>
+          <nav class="go" aria-label={t.notFound.title}>
+            <a class="btn b1" href={href('/', code)}>
+              {t.notFound.home}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+            <a class="pill-link" href={href('/projects', code)}>
+              {t.nav.projects}
+            </a>
+            <a class="pill-link" href={href('/experience', code)}>
+              {t.nav.experience}
+            </a>
+            <a class="pill-link" href={href('/contact', code)}>
+              {t.nav.contact}
+            </a>
+          </nav>
+        </div>
+      ))
+    }
+  </section>
+
+  <script>
+    // ---- Langue : on garde celle de l'adresse demandée. ----
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    const asked = location.pathname;
+    const lang = asked.startsWith(base + '/en/') || asked === base + '/en' ? 'en' : 'fr';
+    document.querySelectorAll<HTMLElement>('[data-lang]').forEach((el) => (el.hidden = el.dataset.lang !== lang));
+    document.documentElement.lang = lang;
+    if (lang === 'en') document.title = document.querySelector<HTMLElement>('[data-title-en]')!.dataset.titleEn!;
+    // L'adresse demandée est affichée telle quelle, comme du texte.
+    if (!/\/404(\.html)?\/?$/.test(asked)) {
+      document.querySelectorAll<HTMLElement>('[data-path]').forEach((el) => (el.textContent = decodeURI(asked).slice(0, 80)));
+      document.querySelectorAll<HTMLElement>('[data-asked]').forEach((el) => (el.hidden = false));
+    }
+
+    // ---- Les chiffres en étoiles. ----
+    const field = document.querySelector<HTMLElement>('[data-field]')!;
+    const canvas = field.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stops = [
+      [255, 79, 163],
+      [220, 196, 255],
+      [61, 123, 255],
+    ];
+    const tint = (k: number) => {
+      const a = k < 0.5 ? stops[0] : stops[1];
+      const b = k < 0.5 ? stops[1] : stops[2];
+      const f = k < 0.5 ? k * 2 : (k - 0.5) * 2;
+      return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`;
+    };
+    type Star = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; r: number; c: string; p: number };
+    let stars: Star[] = [];
+    let w = 0;
+    let h = 0;
+    const mouse = { x: -999, y: -999 };
+
+    const build = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      w = field.clientWidth;
+      h = field.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Le texte est dessiné hors écran, puis échantillonné : chaque point plein devient une étoile.
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const o = off.getContext('2d')!;
+      const family = getComputedStyle(document.documentElement).getPropertyValue('--name') || 'sans-serif';
+      let size = h * 1.05;
+      o.font = `800 ${size}px ${family}`;
+      const wide = o.measureText('404').width;
+      if (wide > w * 0.96) size *= (w * 0.96) / wide;
+      o.font = `800 ${size}px ${family}`;
+      o.textAlign = 'center';
+      o.textBaseline = 'middle';
+      o.fillText('404', w / 2, h / 2 + size * 0.04);
+      const data = o.getImageData(0, 0, w, h).data;
+      const gap = Math.max(4, Math.round(Math.sqrt((w * h) / 5200)));
+      const old = stars;
+      stars = [];
+      for (let y = 0; y < h; y += gap)
+        for (let x = 0; x < w; x += gap)
+          if (data[(y * w + x) * 4 + 3] > 128) {
+            const from = old[stars.length];
+            stars.push({
+              // À l'arrivée, les étoiles viennent de partout ; après un redimensionnement, elles repartent d'où elles sont.
+              x: from ? from.x : Math.random() * w,
+              y: from ? from.y : Math.random() * h * 3 - h,
+              vx: 0,
+              vy: 0,
+              tx: x,
+              ty: y,
+              r: 0.8 + Math.random() * 1.5,
+              c: tint(x / w),
+              p: Math.random() * 6.28,
+            });
+          }
+    };
+
+    const draw = (time: number) => {
+      ctx.clearRect(0, 0, w, h);
+      for (const s of stars) {
+        if (!calm) {
+          // Ressort vers sa place, fuite devant le pointeur.
+          const dx = s.x - mouse.x;
+          const dy = s.y - mouse.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 9000) {
+            const f = (1 - d2 / 9000) * 5;
+            const d = Math.sqrt(d2) || 1;
+            s.vx += (dx / d) * f;
+            s.vy += (dy / d) * f;
+          }
+          s.vx = (s.vx + (s.tx - s.x) * 0.035) * 0.88;
+          s.vy = (s.vy + (s.ty - s.y) * 0.035) * 0.88;
+          s.x += s.vx;
+          s.y += s.vy;
+        } else {
+          s.x = s.tx;
+          s.y = s.ty;
+        }
+        ctx.globalAlpha = calm ? 1 : 0.6 + 0.4 * Math.sin(time / 500 + s.p);
+        ctx.fillStyle = s.c;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, 6.28);
+        ctx.fill();
+      }
+      if (!calm) requestAnimationFrame(draw);
+    };
+
+    const start = () => {
+      build();
+      if (!stars.length) return;
+      field.classList.add('live');
+      document.querySelectorAll<HTMLElement>('[data-hint]').forEach((el) => (el.hidden = calm));
+      requestAnimationFrame(draw);
+    };
+    document.fonts.ready.then(start);
+    let timer = 0;
+    addEventListener('resize', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (build(), calm && requestAnimationFrame(draw)), 150);
+    });
+    field.addEventListener('pointermove', (e) => {
+      const r = field.getBoundingClientRect();
+      mouse.x = e.clientX - r.left;
+      mouse.y = e.clientY - r.top;
+    });
+    field.addEventListener('pointerleave', () => (mouse.x = mouse.y = -999));
+    // Un clic disperse tout : les étoiles reviennent ensuite.
+    field.addEventListener('pointerdown', (e) => {
+      const r = field.getBoundingClientRect();
+      const cx = e.clientX - r.left;
+      const cy = e.clientY - r.top;
+      for (const s of stars) {
+        const dx = s.x - cx;
+        const dy = s.y - cy;
+        const d = Math.sqrt(dx * dx + dy * dy) || 1;
+        const f = 30 + Math.random() * 50;
+        s.vx += (dx / d) * f;
+        s.vy += (dy / d) * f;
+      }
+    });
+  </script>
+</Base>
+
+<style>
+  .lost {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 1rem;
+    min-height: 70vh;
+    text-align: center;
+  }
+  .field {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: clamp(10rem, 36vw, 23rem);
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+  .field canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 0.5rem color-mix(in srgb, var(--a1) 90%, transparent));
+  }
+  /* Secours sans JavaScript : les chiffres en dégradé. */
+  .big {
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: clamp(6rem, 26vw, 18rem);
+    line-height: 0.85;
+    letter-spacing: -0.06em;
+    background: linear-gradient(120deg, var(--a2), var(--hi), var(--a3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .live .big {
+    visibility: hidden;
+  }
+  .say {
+    display: grid;
+    justify-items: center;
+    gap: 0.9rem;
+  }
+  .say[hidden] {
+    display: none;
+  }
+  .say + .say {
+    margin-top: 2rem;
+  }
+  .asked {
+    color: var(--soft);
+    font-size: 0.95rem;
+  }
+  .asked code {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.2rem 0.65rem;
+    border-radius: 0.6rem;
+    border: 1px dashed color-mix(in srgb, var(--a2) 70%, transparent);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--hi);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+    text-decoration: line-through;
+    text-decoration-color: var(--a2);
+  }
+  .hint {
+    color: var(--soft);
+    font-size: 0.9rem;
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .pill-link {
+    padding: 0.7rem 1.2rem;
+    border-radius: 99px;
+    border: 1px solid var(--edge);
+    background: rgba(255, 255, 255, 0.05);
+    font-weight: 600;
+    transition:
+      border-color 0.3s,
+      color 0.3s,
+      translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.8);
+  }
+  .pill-link:hover {
+    border-color: var(--hi);
+    color: var(--hi);
+    translate: 0 -0.2rem;
+  }
+</style>

@@ -1,0 +1,873 @@
+---
+import Base from '../../layouts/Base.astro';
+import type { Lang } from '../../data/site';
+import { dict } from '../../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const x = t.experience;
+const sections = [
+  { id: 'parcours', label: x.workTitle, n: x.work.length },
+  { id: 'competences', label: t.skills.title, n: t.skills.groups.length },
+  { id: 'formation', label: x.educationTitle, n: x.education.length },
+  { id: 'langues', label: x.languagesTitle, n: x.languages.length },
+];
+// Un dessin au trait par groupe de compétences, dans l'ordre de skills.groups.
+const icons = [
+  'M4 6h24v16H4z M4 11h24 M8 8.5h.01 M11 8.5h.01 M12 26h8 M16 22v4',
+  'M6 7h20v6H6z M6 19h20v6H6z M10 10h.01 M10 22h.01 M16 13v6',
+  'M6 9c0-2.2 4.5-4 10-4s10 1.8 10 4-4.5 4-10 4S6 11.2 6 9z M6 9v14c0 2.2 4.5 4 10 4s10-1.8 10-4V9 M6 16c0 2.2 4.5 4 10 4s10-1.8 10-4',
+  'M19 6a6 6 0 0 0-6.5 8L5 21.5V27h5.5l7.5-7.5A6 6 0 0 0 26 13l-4 4-4-4 4-4a6 6 0 0 0-3-3z',
+];
+// Un salut dans chaque langue, dans l'ordre de experience.languages : pur décor.
+const hello = ['Salama', 'Bonjour', 'Hello'];
+const split = (s: string) => s.split(':').map((p) => p.trim());
+---
+
+<Base title={t.meta.experience.title} description={t.meta.experience.description} lang={lang} path="/experience">
+  <div class="wrap page">
+    <header class="head">
+      <h1 class="title">{x.title}</h1>
+      <p class="lede">{x.intro}</p>
+    </header>
+
+    <!-- Sommaire : suit la lecture et indique la partie affichée. -->
+    <div class="tocwrap" data-tocwrap>
+      <nav class="toc" aria-label={x.title} data-toc>
+        <span class="glider" aria-hidden="true" data-glider></span>
+        {
+          sections.map((s) => (
+            <a href={`#${s.id}`} data-to={s.id}>
+              <span class="star" aria-hidden="true" />
+              <span class="lbl">{s.label}</span>
+              <span class="n" aria-hidden="true">{s.n}</span>
+            </a>
+          ))
+        }
+      </nav>
+      <span class="prog" aria-hidden="true"></span>
+      {/* Flèches : visibles seulement quand il reste des rubriques hors de l'écran, de ce côté. */}
+      <button class="more prev" type="button" tabindex="-1" aria-hidden="true" data-dir="-1">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></svg>
+      </button>
+      <button class="more next" type="button" tabindex="-1" aria-hidden="true" data-dir="1">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+    </div>
+
+    <div class="content">
+      <section id="parcours" data-part>
+        <h2 class="h2">{x.workTitle}</h2>
+        <ol class="frise" data-frise>
+          <span class="rail" aria-hidden="true"><span class="fill"></span></span>
+          {
+            x.work.map((job, i) => (
+              <li class="job" data-job>
+                <p class="period">
+                  {/* La première expérience est celle en cours : son point pulse. */}
+                  <span class={`dot${i === 0 ? ' live' : ''}`} aria-hidden="true" />
+                  {job.period}
+                  <span class="beam" aria-hidden="true" />
+                </p>
+                <div class="card-x" data-glow>
+                  <h3>{job.title}</h3>
+                  <p class="company">{job.company}</p>
+                  <ul class="bullets">
+                    {job.bullets.map((b, n) => (
+                      <li style={`--b:${n}`}>{b}</li>
+                    ))}
+                  </ul>
+                  {job.tags.length > 0 && (
+                    <ul class="chips">
+                      {job.tags.map((tag, n) => (
+                        <li style={`--b:${n}`}>{tag}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section id="competences" data-part>
+        <h2 class="h2">{t.skills.title}</h2>
+        <div class="skills">
+          {
+            t.skills.groups.map((g, i) => (
+              <div class="card-x group" data-glow>
+                <svg class="gi" viewBox="0 0 32 32" aria-hidden="true">
+                  <path d={icons[i]} />
+                </svg>
+                <h3>{g.title}</h3>
+                <ul class="chips big">
+                  {g.items.map((s) => (
+                    <li>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      <section id="formation" data-part>
+        <h2 class="h2">{x.educationTitle}</h2>
+        <ul class="edu">
+          {
+            x.education.map((e) => (
+              <li class="card-x" data-glow>
+                <div>
+                  <h3>{e.title}</h3>
+                  <p class="company">{e.school}</p>
+                </div>
+                <p class="year">{e.period}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section id="langues" data-part>
+        <h2 class="h2">{x.languagesTitle}</h2>
+        <ul class="langs">
+          {
+            x.languages.map((l, i) => (
+              <li class="card-x" data-glow>
+                <h3>{split(l)[0]}</h3>
+                <p class="company">{split(l)[1]}</p>
+                <span class="hello" aria-hidden="true" lang="und">{hello[i]}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Reflet qui suit le pointeur sur chaque carte.
+    // La carte s'incline vers lui et un voile irisé glisse à sa surface.
+    document.querySelectorAll<HTMLElement>('[data-glow]').forEach((c) => {
+      c.addEventListener('pointermove', (e) => {
+        const r = c.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top) / r.height;
+        c.style.setProperty('--cx', x * 100 + '%');
+        c.style.setProperty('--cy', y * 100 + '%');
+        if (!calm) {
+          c.style.setProperty('--rx', (0.5 - y) * 7 + 'deg');
+          c.style.setProperty('--ry', (x - 0.5) * 7 + 'deg');
+        }
+      });
+      c.addEventListener('pointerleave', () => {
+        c.style.setProperty('--rx', '0deg');
+        c.style.setProperty('--ry', '0deg');
+      });
+    });
+
+    // Frise : le trait se remplit à mesure qu'on descend, chaque étape s'allume à son passage.
+    const frise = document.querySelector<HTMLElement>('[data-frise]');
+    const jobs = [...document.querySelectorAll<HTMLElement>('[data-job]')];
+    const parts = [...document.querySelectorAll<HTMLElement>('[data-part]')];
+    const toc = document.querySelector<HTMLElement>('[data-toc]');
+    const wrap = document.querySelector<HTMLElement>('[data-tocwrap]');
+    const links = [...document.querySelectorAll<HTMLElement>('[data-toc] a')];
+    let shown = '';
+    frise?.classList.add('ready'); // sans JavaScript, tout reste lisible
+    const update = () => {
+      const mark = innerHeight * 0.6;
+      if (frise) {
+        const r = frise.getBoundingClientRect();
+        frise.style.setProperty('--p', String(Math.min(1, Math.max(0, (mark - r.top) / r.height))));
+      }
+      jobs.forEach((j) => j.classList.toggle('on', calm || j.getBoundingClientRect().top < mark));
+      const idx = Math.max(0, parts.filter((p) => p.getBoundingClientRect().top < innerHeight * 0.4).length - 1);
+      const current = parts[idx];
+      // Avancement de la lecture : rubrique en cours + part déjà lue de cette rubrique.
+      if (current && wrap) {
+        const r = current.getBoundingClientRect();
+        const frac = Math.min(1, Math.max(0, (innerHeight * 0.4 - r.top) / r.height));
+        wrap.style.setProperty('--rp', String((idx + frac) / parts.length));
+        wrap.style.setProperty('--rail', String(Math.min(1, (idx + frac) / (parts.length - 1))));
+      }
+      if (current?.id === shown) return;
+      shown = current?.id ?? '';
+      links.forEach((a, i) => {
+        a.toggleAttribute('data-on', i === idx);
+        a.toggleAttribute('data-done', i < idx);
+      });
+      place();
+    };
+    // Le curseur lumineux glisse jusqu'à la rubrique en cours, qui vient se placer au milieu de la barre.
+    const glider = document.querySelector<HTMLElement>('[data-glider]');
+    const place = () => {
+      const on = links.find((a) => a.hasAttribute('data-on'));
+      if (!toc || !on || !glider) return;
+      glider.style.width = on.offsetWidth + 'px';
+      glider.style.height = on.offsetHeight + 'px';
+      glider.style.translate = `${on.offsetLeft}px ${on.offsetTop}px`;
+      glider.style.opacity = '1';
+      toc.scrollTo({ left: on.offsetLeft - (toc.clientWidth - on.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
+    };
+    addEventListener('resize', place);
+    document.fonts.ready.then(place);
+    // Barre de rubriques : signale ce qui reste à gauche ou à droite.
+    const edges = () => {
+      if (!toc || !wrap) return;
+      wrap.toggleAttribute('data-left', toc.scrollLeft > 4);
+      wrap.toggleAttribute('data-right', toc.scrollLeft + toc.clientWidth < toc.scrollWidth - 4);
+    };
+    toc?.addEventListener('scroll', edges, { passive: true });
+    addEventListener('resize', edges);
+    wrap?.querySelectorAll<HTMLElement>('.more').forEach((b) =>
+      b.addEventListener('click', () => toc?.scrollBy({ left: Number(b.dataset.dir) * toc.clientWidth * 0.7, behavior: calm ? 'auto' : 'smooth' })),
+    );
+    edges();
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+  </script>
+</Base>
+
+<style>
+  .page {
+    padding-block: clamp(2rem, 6vw, 4rem);
+  }
+  .head .lede {
+    margin-top: 1rem;
+  }
+  /* Sommaire : barre collante sur téléphone et tablette, constellation en colonne sur grand écran. */
+  .tocwrap {
+    position: sticky;
+    /* Toujours un espace sous l'en-tête, quelle que soit sa hauteur. */
+    top: calc(var(--header-h, 4.2rem) + 0.9rem);
+    z-index: 10;
+    margin-block: 2rem;
+    border-radius: 99px;
+    border: 1px solid var(--edge);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 0.8rem 2rem -1rem #000;
+  }
+  .toc {
+    position: relative;
+    display: flex;
+    gap: 0.3rem;
+    padding: 0.3rem;
+    overflow-x: auto;
+    border-radius: inherit;
+    scrollbar-width: none;
+    /* Les bords s'estompent du côté où il reste des rubriques. */
+    --l: #000;
+    --r: #000;
+    mask-image: linear-gradient(90deg, var(--l), #000 3.2rem, #000 calc(100% - 3.2rem), var(--r));
+  }
+  .toc::-webkit-scrollbar {
+    display: none;
+  }
+  [data-left] .toc {
+    --l: transparent;
+  }
+  [data-right] .toc {
+    --r: transparent;
+  }
+  /* Curseur lumineux : il glisse d'une rubrique à l'autre avec un léger rebond. */
+  .glider {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 99px;
+    opacity: 0;
+    background: linear-gradient(120deg, var(--hi), #fff 50%, var(--hi)) 0 0 / 200% 100%;
+    box-shadow:
+      0 0 1.6rem color-mix(in srgb, var(--a1) 85%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    animation: sheen 5s linear infinite;
+    transition:
+      translate 0.55s cubic-bezier(0.3, 1.35, 0.4, 1),
+      width 0.55s cubic-bezier(0.3, 1.35, 0.4, 1),
+      height 0.3s,
+      opacity 0.3s;
+  }
+  @keyframes sheen {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  .toc a {
+    position: relative;
+    z-index: 1;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 99px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    color: var(--soft);
+    transition: color 0.35s;
+  }
+  .toc a:hover {
+    color: var(--ink);
+  }
+  .toc a[data-on] {
+    color: #0a0514;
+  }
+  .star {
+    display: none;
+  }
+  /* Nombre d'éléments de la rubrique. */
+  .n {
+    display: grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding-inline: 0.3rem;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    transition: background 0.35s, color 0.35s, border-color 0.35s;
+  }
+  .toc a[data-on] .n {
+    background: #0a0514;
+    color: var(--hi);
+    border-color: transparent;
+  }
+  /* Filet de lecture : il avance sous la barre à mesure qu'on descend dans la page. */
+  .prog {
+    position: absolute;
+    left: 1.4rem;
+    right: 1.4rem;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--a2), var(--hi), var(--a3));
+    box-shadow: 0 0 0.8rem var(--a2);
+    transform-origin: left;
+    transform: scaleX(var(--rp, 0));
+    transition: transform 0.2s linear;
+  }
+  .more {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin-top: -1rem;
+    border-radius: 50%;
+    color: #0a0514;
+    background: var(--hi);
+    box-shadow: 0 0 1rem color-mix(in srgb, var(--a1) 90%, transparent);
+    cursor: pointer;
+    opacity: 0;
+    scale: 0.5;
+    pointer-events: none;
+    transition: opacity 0.3s, scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.8);
+  }
+  .more .ico {
+    width: 1.1rem;
+    height: 1.1rem;
+    stroke-width: 2.6;
+  }
+  .prev {
+    left: 0.3rem;
+  }
+  .next {
+    right: 0.3rem;
+  }
+  [data-left] .prev,
+  [data-right] .next {
+    opacity: 1;
+    scale: 1;
+    pointer-events: auto;
+  }
+  /* La flèche bat doucement pour attirer l'œil. */
+  [data-right] .next .ico {
+    animation: nudge 1.4s ease-in-out infinite;
+  }
+  [data-left] .prev .ico {
+    animation: nudge 1.4s ease-in-out infinite reverse;
+  }
+  @keyframes nudge {
+    50% {
+      translate: 0.18rem 0;
+    }
+  }
+
+  /* Grand écran : le sommaire devient une constellation. Chaque rubrique est une étoile sur un fil
+     de lumière qui se remplit avec la lecture ; l'étoile de la rubrique en cours scintille. */
+  @media (min-width: 68rem) {
+    .page {
+      display: grid;
+      grid-template-columns: 14.5rem 1fr;
+      column-gap: 3rem;
+    }
+    .head {
+      grid-column: 1 / -1;
+      margin-bottom: 3rem;
+    }
+    .tocwrap {
+      align-self: start;
+      top: calc(var(--header-h, 4.2rem) + 1.5rem);
+      margin: 0;
+      border-radius: 1.4rem;
+    }
+    .toc {
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.6rem;
+      overflow: visible;
+      mask-image: none;
+    }
+    .toc::before,
+    .toc::after {
+      content: '';
+      position: absolute;
+      left: calc(2.1rem - 1px);
+      top: 2rem;
+      bottom: 2rem;
+      width: 2px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .toc::after {
+      background: linear-gradient(var(--a2), var(--hi), var(--a3));
+      box-shadow: 0 0 0.8rem var(--a2);
+      transform-origin: top;
+      transform: scaleY(var(--rail, 0));
+      transition: transform 0.2s linear;
+    }
+    .glider {
+      border-radius: 1rem;
+      animation: none;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--hi) 22%, transparent), transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hi) 35%, transparent);
+      transition:
+        translate 0.55s cubic-bezier(0.3, 1.35, 0.4, 1),
+        opacity 0.3s;
+    }
+    .toc a {
+      display: grid;
+      grid-template-columns: 1.8rem 1fr auto;
+      justify-content: stretch;
+      gap: 0.6rem;
+      padding: 0.7rem 0.8rem 0.7rem 0.6rem;
+      font-size: 1rem;
+      border-radius: 1rem;
+    }
+    .toc a[data-on] {
+      color: var(--hi);
+    }
+    .toc a[data-on] .n {
+      background: var(--hi);
+      color: #0a0514;
+    }
+    .star {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 1.8rem;
+      height: 1.8rem;
+    }
+    .star::before {
+      content: '';
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 50%;
+      background: var(--bg);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+      transition: background 0.4s, box-shadow 0.4s, width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.8), height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.8);
+    }
+    .toc a:hover .star::before {
+      box-shadow: 0 0 0 2px var(--hi);
+    }
+    .toc a[data-done] .star::before {
+      background: var(--hi);
+      box-shadow: 0 0 0 2px var(--hi), 0 0 0.8rem var(--a1);
+    }
+    /* Rubrique en cours : le point devient une étoile à quatre branches qui tourne et pulse. */
+    .toc a[data-on] .star {
+      filter: drop-shadow(0 0 0.5rem var(--hi)) drop-shadow(0 0 1.2rem var(--a2));
+    }
+    .toc a[data-on] .star::before {
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 0;
+      background: #fff;
+      box-shadow: none;
+      clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      50% {
+        rotate: 45deg;
+        scale: 0.72;
+      }
+    }
+    .prog,
+    .more {
+      display: none;
+    }
+  }
+  .content {
+    display: grid;
+    gap: clamp(3rem, 7vw, 5rem);
+    min-width: 0;
+  }
+  section {
+    scroll-margin-top: calc(var(--header-h, 4.2rem) + 5.5rem);
+  }
+  .h2 {
+    margin-bottom: 1.5rem;
+  }
+
+  /* Carte commune : verre, reflet sous le pointeur, liseré qui s'éclaire. */
+  .card-x {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(1.25rem, 3vw, 1.9rem);
+    border-radius: 1.5rem;
+    border: 1px solid var(--edge);
+    background:
+      radial-gradient(20rem circle at var(--cx, 50%) var(--cy, -40%), color-mix(in srgb, var(--a1) 34%, transparent), transparent 65%),
+      linear-gradient(160deg, color-mix(in srgb, var(--bg) 70%, #fff 6%), color-mix(in srgb, var(--bg) 92%, transparent));
+    backdrop-filter: blur(18px);
+    transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s, translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s;
+  }
+  /* Voile irisé : une bande de couleurs qui se déplace avec le pointeur, comme sur une carte holographique. */
+  .card-x::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(115deg, transparent 22%, var(--a2) 38%, var(--hi) 48%, var(--a3) 58%, transparent 74%) var(--cx, 50%) var(--cy, 50%) / 280% 280%;
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 0.4s;
+    pointer-events: none;
+  }
+  /* Liseré : un trait de lumière fait le tour de la carte. */
+  .card-x::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(from var(--turn), transparent 0 60%, var(--a3), var(--hi), var(--a2), transparent 96%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.4s;
+    animation: turn 3.5s linear infinite;
+    pointer-events: none;
+  }
+  .card-x:hover {
+    transition-duration: 0.12s, 0.3s, 0.45s, 0.3s;
+    border-color: transparent;
+    translate: 0 -0.3rem;
+    box-shadow: 0 1.8rem 3.5rem -1.8rem color-mix(in srgb, var(--a1) 90%, transparent);
+  }
+  .card-x:hover::before {
+    opacity: 0.2;
+  }
+  .card-x:hover::after {
+    opacity: 1;
+  }
+  h3 {
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .company {
+    color: var(--soft);
+    margin-top: 0.2rem;
+  }
+
+  /* ---------- Frise ---------- */
+  .frise {
+    position: relative;
+    display: grid;
+    gap: 2rem;
+    padding-left: 2.2rem;
+  }
+  .rail {
+    position: absolute;
+    left: 0.5rem;
+    top: 0.5rem;
+    bottom: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .rail .fill {
+    position: absolute;
+    inset: 0;
+    transform-origin: top;
+    transform: scaleY(var(--p, 0));
+    background: linear-gradient(var(--a2), var(--hi), var(--a3));
+    box-shadow: 0 0 1rem var(--a1);
+    transition: transform 0.2s linear;
+  }
+  .job {
+    position: relative;
+  }
+  .period {
+    font-family: var(--name);
+    font-weight: 700;
+    font-size: clamp(1.05rem, 2vw, 1.3rem);
+    letter-spacing: -0.01em;
+    color: var(--soft);
+    margin-bottom: 0.7rem;
+    transition: color 0.4s;
+  }
+  .dot {
+    position: absolute;
+    left: -2.2rem;
+    top: 0.25rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    transition: background 0.4s, border-color 0.4s, box-shadow 0.4s, scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.8);
+  }
+  /* Avant d'être atteinte par le trait, une étape reste estompée ; elle se déploie à son passage. */
+  .ready .job .card-x {
+    opacity: 0.4;
+    translate: 0 1.4rem;
+    transition: opacity 0.6s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s, translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s;
+  }
+  .ready .job.on .card-x {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .ready .job.on .card-x:hover {
+    translate: 0 -0.3rem;
+  }
+  .ready .job .bullets li,
+  .ready .job .chips li {
+    opacity: 0;
+    translate: -0.9rem 0;
+  }
+  .ready .job.on .bullets li,
+  .ready .job.on .chips li {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity 0.5s calc(0.15s + var(--b) * 90ms), translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.15s + var(--b) * 90ms), border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  }
+  .ready .job.on .chips li {
+    transition-delay: calc(0.45s + var(--b) * 60ms), calc(0.45s + var(--b) * 60ms), 0s, 0s, 0s;
+  }
+  .ready .job.on .chips li:hover {
+    translate: 0 -0.2rem;
+    transition-delay: 0s;
+  }
+  .job.on .period {
+    color: var(--hi);
+  }
+  .job.on .dot {
+    background: var(--hi);
+    border-color: var(--hi);
+    box-shadow: 0 0 1.2rem var(--a1);
+    scale: 1.15;
+  }
+  /* Un rayon part du point et rejoint la carte quand l'étape s'allume. */
+  .beam {
+    display: none;
+  }
+  .dot.live::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid var(--hi);
+    animation: pulse 2s ease-out infinite;
+  }
+  @keyframes pulse {
+    to {
+      scale: 2.6;
+      opacity: 0;
+    }
+  }
+  @media (min-width: 52rem) {
+    .frise {
+      padding-left: 0;
+    }
+    .rail {
+      left: 11.5rem;
+    }
+    .job {
+      display: grid;
+      grid-template-columns: 10rem 1fr;
+      column-gap: 3.2rem;
+      align-items: start;
+    }
+    .period {
+      text-align: right;
+      margin: 1.6rem 0 0;
+    }
+    .dot {
+      left: 11.05rem;
+      top: 1.75rem;
+    }
+    .beam {
+      display: block;
+      position: absolute;
+      left: 12.1rem;
+      top: 2.25rem;
+      width: 1.1rem;
+      height: 2px;
+      background: linear-gradient(90deg, var(--hi), transparent);
+      transform-origin: left;
+      scale: 0 1;
+      transition: scale 0.5s 0.1s;
+    }
+    .job.on .beam {
+      scale: 1 1;
+    }
+  }
+  .bullets {
+    margin-block: 1rem;
+    display: grid;
+    gap: 0.5rem;
+    max-width: 75ch;
+  }
+  .bullets li {
+    position: relative;
+    padding-left: 1.3rem;
+    color: var(--soft);
+  }
+  .bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--a2);
+    box-shadow: 0 0 0.6rem var(--a2);
+  }
+  .chips li {
+    transition: border-color 0.3s, color 0.3s, translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.8), box-shadow 0.3s;
+  }
+  .chips li:hover {
+    border-color: var(--hi);
+    color: var(--hi);
+    translate: 0 -0.2rem;
+    box-shadow: 0 0 1rem color-mix(in srgb, var(--a1) 70%, transparent);
+  }
+
+  /* ---------- Compétences ---------- */
+  .skills {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  }
+  .group h3 {
+    margin-block: 0.9rem 1rem;
+  }
+  .gi {
+    width: 2.6rem;
+    height: 2.6rem;
+    fill: none;
+    stroke: var(--hi);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 0.6rem var(--a1));
+    transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.8), rotate 0.5s;
+  }
+  .group:hover .gi {
+    scale: 1.2;
+    rotate: -6deg;
+  }
+  .chips.big li {
+    font-size: 0.92rem;
+    padding: 0.35rem 0.85rem;
+  }
+
+  /* ---------- Formation et langues ---------- */
+  .edu {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .edu li {
+    display: grid;
+    gap: 0.5rem 1.5rem;
+    align-items: center;
+  }
+  @media (min-width: 40rem) {
+    .edu li {
+      grid-template-columns: 1fr auto;
+    }
+  }
+  /* L'année : un grand chiffre au contour lumineux, qui se remplit de couleur au survol. */
+  .year {
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: clamp(3.2rem, 10vw, 6.5rem);
+    letter-spacing: -0.05em;
+    line-height: 0.85;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--hi) 75%, transparent);
+    background: linear-gradient(120deg, var(--a2), var(--hi), var(--a3)) 0 100% / 100% 0% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    transition: background-size 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), -webkit-text-stroke-color 0.4s, filter 0.4s;
+  }
+  .edu li:hover .year {
+    background-size: 100% 100%;
+    -webkit-text-stroke-color: transparent;
+    filter: drop-shadow(0 0 1.5rem color-mix(in srgb, var(--a1) 80%, transparent));
+  }
+  .langs {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+  .langs li {
+    min-height: 9.5rem;
+  }
+  .langs h3 {
+    color: var(--hi);
+  }
+  /* Un salut dans la langue, en filigrane : il s'avance et se colore au survol. */
+  .hello {
+    position: absolute;
+    right: 1.3rem;
+    bottom: 0.7rem;
+    font-family: var(--name);
+    font-weight: 800;
+    font-size: 2.2rem;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--hi) 45%, transparent);
+    translate: 0 0.5rem;
+    transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.4s, -webkit-text-stroke-color 0.4s;
+  }
+  .langs li:hover .hello {
+    translate: 0 0;
+    color: var(--hi);
+    -webkit-text-stroke-color: transparent;
+  }
+</style>
