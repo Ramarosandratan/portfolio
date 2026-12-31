@@ -181,19 +181,23 @@ const split = (s: string) => s.split(':').map((p) => p.trim());
     const links = [...document.querySelectorAll<HTMLElement>('[data-toc] a')];
     let shown = '';
     frise?.classList.add('ready'); // sans JavaScript, tout reste lisible
+    // Chaque passe lit d'abord toutes les positions, puis écrit : le navigateur ne recalcule
+    // la mise en page qu'une fois, et au plus une fois par image.
     const update = () => {
       const mark = innerHeight * 0.6;
-      if (frise) {
-        const r = frise.getBoundingClientRect();
-        frise.style.setProperty('--p', String(Math.min(1, Math.max(0, (mark - r.top) / r.height))));
-      }
-      jobs.forEach((j) => j.classList.toggle('on', calm || j.getBoundingClientRect().top < mark));
-      const idx = Math.max(0, parts.filter((p) => p.getBoundingClientRect().top < innerHeight * 0.4).length - 1);
+      const line = innerHeight * 0.4;
+      const fr = frise?.getBoundingClientRect();
+      const jobTops = jobs.map((j) => j.getBoundingClientRect().top);
+      const boxes = parts.map((p) => p.getBoundingClientRect());
+      const idx = Math.max(0, boxes.filter((r) => r.top < line).length - 1);
       const current = parts[idx];
+      const r = boxes[idx];
+
+      if (frise && fr) frise.style.setProperty('--p', String(Math.min(1, Math.max(0, (mark - fr.top) / fr.height))));
+      jobs.forEach((j, i) => j.classList.toggle('on', calm || jobTops[i] < mark));
       // Avancement de la lecture : rubrique en cours + part déjà lue de cette rubrique.
-      if (current && wrap) {
-        const r = current.getBoundingClientRect();
-        const frac = Math.min(1, Math.max(0, (innerHeight * 0.4 - r.top) / r.height));
+      if (current && wrap && r) {
+        const frac = Math.min(1, Math.max(0, (line - r.top) / r.height));
         wrap.style.setProperty('--rp', String((idx + frac) / parts.length));
         wrap.style.setProperty('--rail', String(Math.min(1, (idx + frac) / (parts.length - 1))));
       }
@@ -205,16 +209,29 @@ const split = (s: string) => s.split(':').map((p) => p.trim());
       });
       place();
     };
+    let queued = false;
+    const later = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        update();
+      });
+    };
     // Le curseur lumineux glisse jusqu'à la rubrique en cours, qui vient se placer au milieu de la barre.
     const glider = document.querySelector<HTMLElement>('[data-glider]');
+    let placed = false;
     const place = () => {
       const on = links.find((a) => a.hasAttribute('data-on'));
       if (!toc || !on || !glider) return;
-      glider.style.width = on.offsetWidth + 'px';
-      glider.style.height = on.offsetHeight + 'px';
-      glider.style.translate = `${on.offsetLeft}px ${on.offsetTop}px`;
+      const w = on.offsetWidth, h = on.offsetHeight, x = on.offsetLeft, y = on.offsetTop, view = toc.clientWidth;
+      glider.style.width = w + 'px';
+      glider.style.height = h + 'px';
+      glider.style.translate = `${x}px ${y}px`;
       glider.style.opacity = '1';
-      toc.scrollTo({ left: on.offsetLeft - (toc.clientWidth - on.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
+      // Au premier placement, la barre se cale sans défilement animé.
+      toc.scrollTo({ left: x - (view - w) / 2, behavior: calm || !placed ? 'auto' : 'smooth' });
+      placed = true;
     };
     addEventListener('resize', place);
     document.fonts.ready.then(place);
@@ -230,8 +247,8 @@ const split = (s: string) => s.split(':').map((p) => p.trim());
       b.addEventListener('click', () => toc?.scrollBy({ left: Number(b.dataset.dir) * toc.clientWidth * 0.7, behavior: calm ? 'auto' : 'smooth' })),
     );
     edges();
-    addEventListener('scroll', update, { passive: true });
-    addEventListener('resize', update);
+    addEventListener('scroll', later, { passive: true });
+    addEventListener('resize', later);
     update();
   </script>
 </Base>
@@ -574,7 +591,12 @@ const split = (s: string) => s.split(':').map((p) => p.trim());
     opacity: 0;
     transition: opacity 0.4s;
     animation: turn 3.5s linear infinite;
+    /* Invisible hors survol : inutile de le faire tourner en permanence. */
+    animation-play-state: paused;
     pointer-events: none;
+  }
+  .card-x:hover::after {
+    animation-play-state: running;
   }
   .card-x:hover {
     transition-duration: 0.12s, 0.3s, 0.45s, 0.3s;
@@ -869,5 +891,16 @@ const split = (s: string) => s.split(':').map((p) => p.trim());
     translate: 0 0;
     color: var(--hi);
     -webkit-text-stroke-color: transparent;
+  }
+
+  /* Sur téléphone, les cartes ne floutent plus le fond animé (voir global.css). */
+  @media (max-width: 48rem), (pointer: coarse) {
+    .card-x {
+      backdrop-filter: none;
+    }
+    /* Le reflet du curseur de rubrique reste, mais ne défile plus en continu. */
+    .glider {
+      animation: none;
+    }
   }
 </style>

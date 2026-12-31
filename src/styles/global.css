@@ -494,4 +494,12 @@ body {
   .aurora i {
     animation: none;
   }
+  /* Les cartes ne floutent plus le fond : derrière elles le ciel bouge sans cesse,
+     et chaque carte obligeait à refaire son flou à chaque image. Leur fond est déjà presque opaque. */
+  .glass,
+  .face,
+  .pill,
+  .b2 {
+    backdrop-filter: none;
+  }
 }
