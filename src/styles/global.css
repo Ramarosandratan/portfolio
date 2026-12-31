@@ -391,13 +391,15 @@ body {
   color: var(--hi);
   opacity: 0.55;
   transform-origin: top right;
-  transition: opacity 0.4s, scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-  filter: drop-shadow(0 0 0.6rem color-mix(in srgb, var(--hi) 60%, transparent));
+  transition: opacity 0.4s, filter 0.45s, scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  filter: blur(0) drop-shadow(0 0 0.6rem color-mix(in srgb, var(--hi) 60%, transparent));
 }
+/* Au survol, le texte se déploie sur le dessin : le dessin s'efface en halo flou pour le laisser lisible. */
 .card:hover .art,
 .card:focus-visible .art {
-  opacity: 1;
+  opacity: 0.4;
   scale: 1.15;
+  filter: blur(7px) drop-shadow(0 0 1.2rem color-mix(in srgb, var(--hi) 70%, transparent));
 }
 .face small {
   color: var(--soft);
@@ -444,6 +446,11 @@ body {
   translate: 0 0;
 }
 @media (hover: none) {
+  /* Sans survol, le résumé est toujours affiché : le dessin reste en retrait. */
+  .art {
+    opacity: 0.3;
+    filter: blur(5px);
+  }
   .sum {
     max-height: none;
     opacity: 0.85;
