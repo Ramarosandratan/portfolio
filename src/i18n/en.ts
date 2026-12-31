@@ -29,7 +29,7 @@ export const en: Dict = {
     },
     contact: {
       title: `Contact — ${owner}`,
-      description: 'Write to Rinasoa Ramarosandratana: email, LinkedIn, GitHub, WhatsApp, or the form.',
+      description: 'Write to Rinasoa Ramarosandratana: the contact form, LinkedIn, GitHub or WhatsApp.',
     },
     notFound: { title: `Page not found — ${owner}`, description: 'This page does not exist or has moved.' },
     suffix: ` — ${owner}`,
@@ -215,8 +215,8 @@ export const en: Dict = {
     send: 'Send the message',
     sending: 'Sending…',
     sent: 'Message sent. I will reply as soon as possible.',
-    sendError: 'The message could not be sent. Write to me directly at',
-    unavailable: 'The form is unavailable for now. Write to me directly at',
+    sendError: 'The message could not be sent. Try again in a moment, or write to me on',
+    unavailable: 'The form is unavailable for now. Write to me on',
   },
   cv: {
     title: 'Résumé',
@@ -249,8 +249,6 @@ export const en: Dict = {
     text: 'Write to me, in French or in English.',
     location: 'Antananarivo, Madagascar',
     clock: 'It is {time} in Antananarivo',
-    copy: 'Copy the address',
-    copied: 'Address copied',
     top: 'Back to top',
   },
 };

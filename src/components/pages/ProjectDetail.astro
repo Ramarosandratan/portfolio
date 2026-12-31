@@ -699,4 +699,11 @@ const n = project.technologies.length;
     opacity: 1;
     scale: 1.12;
   }
+
+  /* Sur téléphone, le halo flou ne tourne plus : il coûte trop cher à redessiner. */
+  @media (max-width: 48rem), (pointer: coarse) {
+    .sun {
+      animation: none;
+    }
+  }
 </style>

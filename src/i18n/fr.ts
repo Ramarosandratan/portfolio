@@ -27,7 +27,7 @@ export const fr = {
     },
     contact: {
       title: `Contact — ${owner}`,
-      description: 'Écrire à Rinasoa Ramarosandratana : e-mail, LinkedIn, GitHub, WhatsApp, ou le formulaire.',
+      description: 'Écrire à Rinasoa Ramarosandratana : le formulaire de contact, LinkedIn, GitHub ou WhatsApp.',
     },
     notFound: { title: `Page introuvable — ${owner}`, description: 'Cette page n’existe pas ou a changé d’adresse.' },
     suffix: ` — ${owner}`,
@@ -217,8 +217,8 @@ export const fr = {
     send: 'Envoyer le message',
     sending: 'Envoi en cours…',
     sent: 'Message envoyé. Je vous réponds dès que possible.',
-    sendError: 'Le message n’a pas pu être envoyé. Écrivez-moi directement à',
-    unavailable: 'Le formulaire est indisponible pour le moment. Écrivez-moi directement à',
+    sendError: 'Le message n’a pas pu être envoyé. Réessayez dans un instant, ou écrivez-moi sur',
+    unavailable: 'Le formulaire est indisponible pour le moment. Écrivez-moi sur',
   },
   cv: {
     title: 'Curriculum vitæ',
@@ -251,8 +251,6 @@ export const fr = {
     text: 'Écrivez-moi, je réponds en français.',
     location: 'Antananarivo, Madagascar',
     clock: 'Il est {time} à Antananarivo',
-    copy: 'Copier l’adresse',
-    copied: 'Adresse copiée',
     top: 'Haut de page',
   },
 };
