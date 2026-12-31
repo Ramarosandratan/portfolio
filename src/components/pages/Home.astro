@@ -571,4 +571,17 @@ const skills = t.skills.groups.flatMap((g) => g.items);
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
   }
+
+  /* Sur téléphone, les lettres arrivent sans flou : même mouvement, bien moins de calcul. */
+  @media (max-width: 48rem), (pointer: coarse) {
+    .ch {
+      animation-name: arrive-lite;
+    }
+  }
+  @keyframes arrive-lite {
+    from {
+      opacity: 0;
+      translate: 0 0.5em;
+    }
+  }
 </style>

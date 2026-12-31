@@ -479,3 +479,12 @@ body {
     navigation: none;
   }
 }
+
+/* ---------- Petits écrans et écrans tactiles : fond allégé ----------
+   L'aurore reste, mais immobile : la faire dériver oblige le téléphone à recalculer
+   un grand flou à chaque image. */
+@media (max-width: 48rem), (pointer: coarse) {
+  .aurora i {
+    animation: none;
+  }
+}

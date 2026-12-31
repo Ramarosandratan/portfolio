@@ -10,7 +10,7 @@ interface Props {
 const { lang } = Astro.props;
 const t = dict(lang);
 const c = t.contact;
-// Identifiants EmailJS : fournis au moment du build (voir .env.example). Sans eux, le formulaire renvoie vers l'e-mail.
+// Identifiants EmailJS : fournis au moment du build (voir .env.example). Sans eux, le formulaire renvoie vers LinkedIn.
 const emailjs = {
   service: import.meta.env.PUBLIC_EMAILJS_SERVICE_ID ?? '',
   template: import.meta.env.PUBLIC_EMAILJS_TEMPLATE_ID ?? '',
@@ -34,7 +34,7 @@ const emailjs = {
           data-service={emailjs.service}
           data-template={emailjs.template}
           data-key={emailjs.key}
-          data-to={site.email}
+          data-alt={site.linkedin}
           data-sending={c.sending}
           data-error={c.sendError}
           data-unavailable={c.unavailable}
@@ -182,8 +182,9 @@ const emailjs = {
       const say = (text: string) => {
         status.textContent = text + ' ';
         const a = document.createElement('a');
-        a.href = `mailto:${d.to}`;
-        a.textContent = d.to ?? '';
+        a.href = d.alt ?? '';
+        a.rel = 'noopener';
+        a.textContent = 'LinkedIn';
         a.className = 'inline';
         status.append(a, '.');
       };
@@ -210,7 +211,6 @@ const emailjs = {
               template_id: d.template,
               user_id: d.key,
               template_params: {
-                to_email: d.to,
                 from_name: data.from_name,
                 from_email: data.from_email,
                 reply_to: data.from_email,

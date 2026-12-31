@@ -592,4 +592,11 @@ const sky = [
   .code:hover .ico {
     translate: 0.2rem -0.2rem;
   }
+
+  /* Sur téléphone, le halo flou ne tourne plus : il coûte trop cher à redessiner. */
+  @media (max-width: 48rem), (pointer: coarse) {
+    .halo {
+      animation: none;
+    }
+  }
 </style>

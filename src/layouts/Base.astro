@@ -110,14 +110,6 @@ const person = {
                 <p class="pill"><span></span>{t.home.availability}</p>
                 <h2 class="h2 big">{t.footer.title}</h2>
                 <p class="lede">{t.footer.text}</p>
-                <div class="mailrow">
-                  <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
-                  <button class="copy" type="button" data-copy={site.email} data-done={t.footer.copied} aria-label={t.footer.copy} title={t.footer.copy}>
-                    <svg class="ico i-copy" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9z M5 15H4V4h11v1"></path></svg>
-                    <svg class="ico i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
-                  </button>
-                  <span class="said" role="status" aria-live="polite" data-said></span>
-                </div>
                 <a class="btn b1" href={href('/contact', lang)}>
                   {t.home.contactMe}
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
@@ -195,22 +187,6 @@ const person = {
           el.style.setProperty('--fy', e.clientY - r.top + 'px');
         }
       });
-      // Copie de l'adresse e-mail, avec confirmation.
-      const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
-      const said = document.querySelector<HTMLElement>('[data-said]');
-      copy?.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(copy.dataset.copy!);
-          copy.classList.add('ok');
-          if (said) said.textContent = copy.dataset.done!;
-          setTimeout(() => {
-            copy.classList.remove('ok');
-            if (said) said.textContent = '';
-          }, 2200);
-        } catch {
-          location.href = `mailto:${copy.dataset.copy}`;
-        }
-      });
       // Heure qu'il est à Antananarivo, utile pour savoir quand écrire.
       const clock = document.querySelector<HTMLElement>('[data-clock]');
       if (clock) {
@@ -273,7 +249,10 @@ const person = {
       const g = cv.getContext('2d')!;
       const hi = getComputedStyle(root).getPropertyValue('--hi').trim();
       let W = 0, H = 0, mx = -999, my = -999;
-      const P = Array.from({ length: innerWidth < 700 ? 45 : 90 }, () => ({
+      // Sur téléphone : moins de points, et une image sur deux, pour laisser la main au navigateur.
+      const light = matchMedia('(max-width: 48rem), (pointer: coarse)').matches;
+      let odd = false;
+      const P = Array.from({ length: light ? 30 : 90 }, () => ({
         x: Math.random(),
         y: Math.random(),
         vx: (Math.random() - 0.5) * 0.0004,
@@ -290,10 +269,12 @@ const person = {
         my = e.clientY;
       });
       const draw = () => {
+        if (!calm && !document.hidden) requestAnimationFrame(draw);
+        if (light && (odd = !odd)) return;
         g.clearRect(0, 0, W, H);
         for (const p of P) {
-          p.x = (p.x + p.vx + 1) % 1;
-          p.y = (p.y + p.vy + 1) % 1;
+          p.x = (p.x + p.vx * (light ? 2 : 1) + 1) % 1;
+          p.y = (p.y + p.vy * (light ? 2 : 1) + 1) % 1;
           const x = p.x * W, y = p.y * H, d = Math.hypot(x - mx, y - my);
           g.fillStyle = `rgba(225,215,255,${d < 180 ? 0.95 : 0.35})`;
           g.beginPath();
@@ -309,7 +290,6 @@ const person = {
             g.globalAlpha = 1;
           }
         }
-        if (!calm && !document.hidden) requestAnimationFrame(draw);
       };
       draw();
       document.addEventListener('visibilitychange', () => !document.hidden && !calm && draw());
@@ -599,70 +579,6 @@ const person = {
   .big {
     font-size: clamp(2rem, 6vw, 4.2rem);
     margin-top: 0.4rem;
-  }
-  .mailrow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem 0.9rem;
-    margin-block: 0.6rem 0.8rem;
-    max-width: 100%;
-  }
-  .mail {
-    font-family: var(--name);
-    font-weight: 700;
-    font-size: clamp(0.7rem, 3.6vw, 1.9rem);
-    letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
-    background: linear-gradient(90deg, var(--a2), var(--hi), var(--a3)) 0 100% / 100% 3px no-repeat;
-    padding-bottom: 0.35rem;
-    transition: color 0.3s, text-shadow 0.3s;
-  }
-  .mail:hover {
-    color: var(--hi);
-    text-shadow: 0 0 2rem color-mix(in srgb, var(--a1) 80%, transparent);
-  }
-  .copy {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 50%;
-    border: 1px solid var(--edge);
-    background: rgba(255, 255, 255, 0.06);
-    cursor: pointer;
-    transition: border-color 0.3s, color 0.3s, background 0.3s, scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.8);
-  }
-  .copy:hover {
-    border-color: var(--hi);
-    color: var(--hi);
-    scale: 1.1;
-  }
-  .copy .ico {
-    grid-area: 1 / 1;
-    transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.8), opacity 0.25s;
-  }
-  .copy .i-ok {
-    scale: 0;
-    opacity: 0;
-  }
-  .copy.ok {
-    background: #3dffa2;
-    border-color: transparent;
-    color: #0a0514;
-  }
-  .copy.ok .i-copy {
-    scale: 0;
-    opacity: 0;
-  }
-  .copy.ok .i-ok {
-    scale: 1;
-    opacity: 1;
-  }
-  .said {
-    font-size: 0.9rem;
-    color: #3dffa2;
   }
   .ghost {
     margin-top: clamp(2rem, 6vw, 4rem);
